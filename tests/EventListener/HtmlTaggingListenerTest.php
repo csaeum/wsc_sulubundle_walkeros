@@ -93,7 +93,7 @@ final class HtmlTaggingListenerTest extends TestCase
 
     public function testAllResponsibleEventsOffLeavesTheResponseIdentical(): void
     {
-        $off = \array_fill_keys(['file_download', 'link_outbound', 'contact_click', 'search', 'accordion_toggle'], false);
+        $off = \array_fill_keys(['file_download', 'link_outbound', 'contact_click', 'search', 'accordion_toggle', 'page_scroll', 'engagement'], false);
         $config = ['defaults' => ['enabled' => true, 'events' => $off]];
 
         self::assertSame(self::HTML, $this->dispatch($this->listener($config), $this->html())->getContent());

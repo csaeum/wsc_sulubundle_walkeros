@@ -43,6 +43,16 @@ final class ElementTagger
         'data' => ['name' => '@text'],
     ];
 
+    /**
+     * Seitenweite Trigger am <body>. walker.js misst scroll(n) an der Höhe des Elements, am
+     * <body> also an der Seite. Jede Stufe hat einen eigenen Aktionsnamen, weil ein Trigger
+     * keine Felder mitgeben kann (Ergebnis z. B. "page scroll_50").
+     */
+    private const BODY_ACTIONS = [
+        'page_scroll' => ['scroll(25):scroll_25', 'scroll(50):scroll_50', 'scroll(75):scroll_75', 'scroll(100):scroll_100'],
+        'engagement' => ['wait(15000):engaged_15', 'wait(30000):engaged_30', 'wait(60000):engaged_60'],
+    ];
+
     public function __construct(private readonly AttributeBuilder $attributes)
     {
     }
@@ -58,6 +68,7 @@ final class ElementTagger
     {
         return \array_values(\array_unique([
             'search',
+            ...\array_keys(self::BODY_ACTIONS),
             self::BUILT_IN_ACCORDION['event'],
             ...\array_map(static fn (array $rule): string => $rule['event'], $rules),
         ]));
@@ -92,7 +103,38 @@ final class ElementTagger
             $element->setAttribute('data-elbaction', $this->attributes->actionValue(\implode(';', $info['actions'])));
         }
 
-        return \count($pending) > 0;
+        $body = $this->tagBody($document, $enabled);
+
+        return \count($pending) > 0 || $body;
+    }
+
+    /**
+     * Hängt die seitenweiten Aktionen an das <body>. Ein vorhandenes data-elbaction des Themes
+     * bleibt erhalten, die Aktionen werden angehängt (jede nur einmal).
+     *
+     * @param array<string, bool> $enabled
+     */
+    private function tagBody(HTMLDocument $document, array $enabled): bool
+    {
+        $body = $document->body;
+        if (null === $body) {
+            return false;
+        }
+
+        $existing = \array_filter(\array_map('trim', \explode(';', $body->getAttribute('data-elbaction') ?? '')));
+        $actions = $existing;
+        foreach (self::BODY_ACTIONS as $event => $list) {
+            if ($enabled[$event] ?? false) {
+                $actions = [...$actions, ...\array_diff($list, $existing)];
+            }
+        }
+        if ($actions === $existing) {
+            return false;
+        }
+
+        $body->setAttribute('data-elbaction', $this->attributes->actionValue(\implode(';', $actions)));
+
+        return true;
     }
 
     /**

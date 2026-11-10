@@ -124,4 +124,37 @@ final class ElementTaggerTest extends TestCase
         self::assertContains('share_click', $events);
         self::assertSame($events, \array_values(\array_unique($events)));
     }
+
+    public function testBodyGetsScrollAndEngagementActions(): void
+    {
+        $html = $this->tagged('<p>x</p>', ['page_scroll' => true, 'engagement' => true]);
+
+        self::assertStringContainsString('<body data-elbaction="scroll(25):scroll_25;scroll(50):scroll_50;scroll(75):scroll_75;scroll(100):scroll_100;wait(15000):engaged_15;wait(30000):engaged_30;wait(60000):engaged_60">', $html);
+    }
+
+    public function testBodyOnlyGetsTheEnabledGroup(): void
+    {
+        $html = $this->tagged('<p>x</p>', ['engagement' => true]);
+
+        self::assertStringNotContainsString('scroll(', $html);
+        self::assertStringContainsString('wait(15000):engaged_15', $html);
+    }
+
+    public function testExistingBodyActionIsKeptAndNotDuplicated(): void
+    {
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><head></head><body data-elbaction="load:hello" data-elbglobals="a:b"></body></html>', \LIBXML_NOERROR);
+        $tagger = new ElementTagger(new AttributeBuilder());
+        $tagger->apply($document, ['engagement' => true], []);
+        $tagger->apply($document, ['engagement' => true], []);
+        $html = $document->saveHtml();
+
+        self::assertStringContainsString('data-elbaction="load:hello;wait(15000):engaged_15;', $html);
+        self::assertSame(1, \substr_count($html, 'engaged_15'));
+        self::assertStringContainsString('data-elbglobals="a:b"', $html);
+    }
+
+    public function testBodyUntouchedWhenBothEventsAreOff(): void
+    {
+        self::assertStringNotContainsString('data-elbaction', $this->tagged('<p>x</p>', ['page_scroll' => false, 'engagement' => false]));
+    }
 }
