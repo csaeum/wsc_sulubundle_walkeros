@@ -1,14 +1,41 @@
 services:
     _defaults:
-        autowire: false
-        autoconfigure: false
+        autowire: true
+        autoconfigure: true
         public: false
+
+    # Register every class below src/ as a service; entities, migrations,
+    # DI classes and Resources are excluded.
+    WSC\SuluWalkerOSBundle\:
+        resource: '../../*'
+        exclude: '../../{Cache,DependencyInjection,Entity,Migrations,Resources,WSCSuluWalkerOSBundle.php}'
+
+    # Controllers are referenced by class name in the routing and get their action
+    # arguments resolved by Symfony.
+    WSC\SuluWalkerOSBundle\Controller\:
+        resource: '../../Controller'
+        public: true
+        tags: ['controller.service_arguments']
+
+    WSC\SuluWalkerOSBundle\Service\TaggingOverrideProviderInterface:
+        alias: WSC\SuluWalkerOSBundle\Service\DoctrineTaggingOverrides
 
     WSC\SuluWalkerOSBundle\Service\TaggingSettings:
         arguments:
-            - '%wsc_sulu_walkeros.config%'
+            $config: '%wsc_sulu_walkeros.config%'
+            $overrides: '@WSC\SuluWalkerOSBundle\Service\TaggingOverrideProviderInterface'
 
     WSC\SuluWalkerOSBundle\Service\WebspaceTagging:
+        public: true
         arguments:
-            - '@WSC\SuluWalkerOSBundle\Service\TaggingSettings'
-            - '@sulu_core.webspace.request_analyzer'
+            $requestAnalyzer: '@sulu_core.webspace.request_analyzer'
+
+    # The tagger and cache manager exist only where the HTTP cache is configured
+    WSC\SuluWalkerOSBundle\EventListener\TaggingCacheTagSubscriber:
+        arguments:
+            $responseTagger: '@?fos_http_cache.http.symfony_response_tagger'
+            $requestAnalyzer: '@sulu_core.webspace.request_analyzer'
+
+    WSC\SuluWalkerOSBundle\EventListener\TaggingCacheInvalidator:
+        arguments:
+            $cacheManager: '@?sulu_http_cache.cache_manager'
