@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of WSC Sulu WalkerOS Bundle.
+ *
+ * (c) Christian Säum <Christian.Saeum@Web-SEO-Consulting.eu> - Web-SEO-Consulting.eu
+ *
+ * This source file is subject to the GNU Affero General Public License v3
+ * that is bundled with this source code in the file LICENSE.
+ */
+
+namespace WSC\SuluWalkerOSBundle\Tests\Tagging;
+
+use Dom\HTMLDocument;
+use PHPUnit\Framework\TestCase;
+use WSC\SuluWalkerOSBundle\DependencyInjection\DefaultRules;
+use WSC\SuluWalkerOSBundle\Tagging\AttributeBuilder;
+use WSC\SuluWalkerOSBundle\Tagging\ElementTagger;
+
+/**
+ * @phpstan-import-type Rule from ElementTagger
+ */
+final class ElementTaggerTest extends TestCase
+{
+    private const ALL = ['search' => true, 'accordion_toggle' => true, 'form_submit' => true, 'teaser_click' => true, 'teaser_impression' => true, 'cta_click' => true, 'share_click' => true];
+
+    /**
+     * @param array<string, bool> $enabled
+     * @param list<Rule> $rules
+     */
+    private function tagged(string $body, array $enabled = self::ALL, array $rules = []): string
+    {
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><head></head><body>' . $body . '</body></html>', \LIBXML_NOERROR);
+        (new ElementTagger(new AttributeBuilder()))->apply($document, $enabled, $rules);
+
+        return $document->saveHtml();
+    }
+
+    public function testAccordionSummaryGetsEntityAndToggleAction(): void
+    {
+        $html = $this->tagged("<details><summary>  Wie lange\n dauert das? </summary>x</details>");
+
+        self::assertStringContainsString('data-elb="accordion"', $html);
+        self::assertStringContainsString('data-elb-accordion="name:Wie lange dauert das?"', $html);
+        self::assertStringContainsString('data-elbaction="click:toggle"', $html);
+    }
+
+    public function testSearchFormWithTermIsTaggedOnTheForm(): void
+    {
+        $html = $this->tagged('<form method="get"><input type="search" name="q" value="A; B"></form>');
+
+        self::assertMatchesRegularExpression('/<form[^>]*data-elb="search"/', $html);
+        self::assertStringContainsString('data-elb-search="term:A\; B"', $html);
+        self::assertStringContainsString('data-elbaction="load:view"', $html);
+    }
+
+    public function testEmptySearchFieldIsNotTagged(): void
+    {
+        self::assertStringNotContainsString('data-elb', $this->tagged('<form><input type="search" name="q" value=""></form>'));
+        self::assertStringNotContainsString('data-elb', $this->tagged('<form><input type="search" name="q"></form>'));
+    }
+
+    public function testSwitchedOffEventsAreNotTagged(): void
+    {
+        $html = $this->tagged('<details><summary>x</summary></details>', ['accordion_toggle' => false, 'search' => true]);
+
+        self::assertStringNotContainsString('data-elb', $html);
+    }
+
+    public function testExistingWalkerAttributesAreKept(): void
+    {
+        $html = $this->tagged('<details><summary data-elb="mine">x</summary></details>');
+
+        self::assertStringNotContainsString('data-elb="accordion"', $html);
+        self::assertStringContainsString('data-elb="mine"', $html);
+    }
+
+    public function testRulesOnTheSameElementMergeTheirActions(): void
+    {
+        $html = $this->tagged(
+            '<article class="iw-article-card"><h3 class="iw-article-card__title">Titel</h3></article>',
+            self::ALL,
+            DefaultRules::TAILWIND_THEME,
+        );
+
+        self::assertStringContainsString('data-elb-teaser="name:Titel"', $html);
+        self::assertStringContainsString('data-elbaction="click;visible"', $html);
+    }
+
+    public function testOnlyTheEnabledRuleActionIsWritten(): void
+    {
+        $html = $this->tagged(
+            '<article class="iw-article-card"><h3 class="iw-article-card__title">Titel</h3></article>',
+            ['teaser_impression' => true],
+            DefaultRules::TAILWIND_THEME,
+        );
+
+        self::assertStringContainsString('data-elbaction="visible"', $html);
+    }
+
+    public function testAttributeSourceAndEmptyValuesAreDropped(): void
+    {
+        $rules = [['event' => 'cta_click', 'selector' => 'a.cta', 'entity' => 'cta', 'action' => 'click', 'data' => ['title' => '@attr:title', 'name' => '@text', 'fixed' => 'yes']]];
+        $html = $this->tagged('<a class="cta" title="T" href="/x"></a>', ['cta_click' => true], $rules);
+
+        self::assertStringContainsString('data-elb-cta="title:T;fixed:yes"', $html);
+    }
+
+    public function testLongTextIsCut(): void
+    {
+        $html = $this->tagged('<details><summary>' . \str_repeat('a', 300) . '</summary></details>');
+
+        self::assertStringContainsString('name:' . \str_repeat('a', 100) . '"', $html);
+    }
+
+    public function testEventsListContainsBuiltInAndRuleEvents(): void
+    {
+        $events = (new ElementTagger(new AttributeBuilder()))->events(DefaultRules::TAILWIND_THEME);
+
+        self::assertContains('search', $events);
+        self::assertContains('accordion_toggle', $events);
+        self::assertContains('share_click', $events);
+        self::assertSame($events, \array_values(\array_unique($events)));
+    }
+}

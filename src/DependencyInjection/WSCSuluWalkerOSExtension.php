@@ -51,6 +51,11 @@ final class WSCSuluWalkerOSExtension extends Extension implements PrependExtensi
         $container->setParameter(self::ALIAS . '.config', $config);
         $container->setParameter(self::ALIAS . '.internal_hosts', $config['internal_hosts']);
 
+        $container->setParameter(self::ALIAS . '.rules', [
+            ...($config['default_rules'] ? DefaultRules::TAILWIND_THEME : []),
+            ...$config['rules'],
+        ]);
+
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yaml');
     }

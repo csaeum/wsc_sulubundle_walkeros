@@ -5,9 +5,9 @@
 
 ## Aktueller Stand — 2026-11-10
 
-**Aktives Issue:** #4 – Response-Listener (Branch `feature/grundgeruest`), Code und Doku fertig, Commit wartet auf Freigabe
-**Erledigt diese Sitzung:** #3 committet (`ae560ce`). #4: `LinkTagger` und `LinkTaggingListener` (Downloads, externe Links, `mailto:`/`tel:`), 53 Tests grün, im Sulu-Frontend geprüft (Tagging an/aus, vorhandene `data-elb` unberührt). Seite mit Tagging ist inhaltlich identisch, nur Leerraum und `attr=""` ändern sich (siehe `docs/architecture.md`).
-**Nächster Schritt:** #4 committen, danach #5/#10 (Twig-seitige Events: Suche, Formulare, Videos, Lesetiefe, Teaser). Vor dem ersten Push: CI 1:1 mit `docker run` nachspielen, dann Push und Gegenprobe. Sulu-HTTP-Cache in Nicht-Dev-Umgebung noch ungeprüft.
+**Aktives Issue:** #5 / #10 – Events ohne Template-Änderung (Branch `feature/grundgeruest`), Code und Doku fertig, Commit wartet auf Freigabe
+**Erledigt diese Sitzung:** #4 committet (`9ee6953`). `ElementTagger` (Regeln per CSS-Selektor, eingebaut Akkordeon und Suche, Standardregeln für das Tailwind-Theme: Formular-Erfolg, Teaser, CTA, Share), Listener umbenannt in `HtmlTaggingListener` (eine Seite, ein Parse). 65 Tests grün, im Sulu-Frontend geprüft.
+**Nächster Schritt:** Noch offen aus #5/#10: `video` (braucht Mini-Skript, Anbieter-APIs), `page_scroll`, `engagement`, `newsletter_signup`. Dann #11 (Consent/`walker.js` andocken), CI 1:1 mit `docker run`, Push, Gegenprobe. Sulu-HTTP-Cache in Nicht-Dev-Umgebung noch ungeprüft.
 **Blocker / Offene Fragen:** Mirror nach GitHub und Dependabot alerts richtet Christian ein (siehe globale `git.md`).
 **Stolperfallen:**
 - `composer update` im DDEV bricht am Ende mit „Could not authenticate against github.com" ab (Flex-Rezepte). Pakete sind trotzdem installiert.

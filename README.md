@@ -6,7 +6,7 @@ Theme**. Von dort gehen die Events über den walkerOS-Stack an GA4, Matomo, Meta
 und weitere Ziele.
 
 - **Twig-Funktionen** für Theme-Entwickler (`wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`): fertige, korrekt escapte Attribute, siehe [docs/theme.md](docs/theme.md)
-- **Response-Listener**: Downloads, externe Links und `mailto:`/`tel:`-Links werden automatisch ausgezeichnet (ohne Zutun des Themes)
+- **Response-Listener**: Downloads, externe Links, `mailto:`/`tel:`, Akkordeons, Suche und per CSS-Regel beliebige weitere Elemente werden im fertigen HTML ausgezeichnet, **ohne Template-Änderung**
 - **Schalter pro Webspace**: Tagging ist standardmäßig **aus**, jedes Event ist einzeln abschaltbar
 
 Das Bundle lädt **kein** Skript und fragt **keine** Einwilligung ab. Dafür ist ein Consent
@@ -74,6 +74,13 @@ wsc_sulu_walkeros:
         enabled: false          # Standard: aus
         events:                 # alle Events sind an, sobald das Tagging an ist
             page_scroll: true
+    default_rules: true         # fertige Regeln für das Tailwind-Theme
+    rules:                      # eigene Regeln: Element per CSS-Selektor auszeichnen
+        - event: cta_click      # gehört zu diesem Schalter
+          selector: 'a.my-button'
+          entity: cta
+          action: click
+          data: { name: '@text' }   # fester Text, @text, @text:<css> oder @attr:<name>
     webspaces:
         example:                # Webspace-Key
             enabled: true       # nur dieser Webspace wird ausgezeichnet

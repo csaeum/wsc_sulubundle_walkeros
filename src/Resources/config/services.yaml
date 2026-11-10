@@ -48,6 +48,7 @@ services:
         arguments:
             $downloadPathTemplate: '%sulu_media.media_manager.media_download_path%'
 
-    WSC\SuluWalkerOSBundle\EventListener\LinkTaggingListener:
+    WSC\SuluWalkerOSBundle\EventListener\HtmlTaggingListener:
         arguments:
             $internalHosts: '%wsc_sulu_walkeros.internal_hosts%'
+            $rules: '%wsc_sulu_walkeros.rules%'

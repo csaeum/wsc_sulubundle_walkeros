@@ -19,20 +19,20 @@ Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „Walke
 
 | Schalter | Event | Auslöser | Felder | Weg | Status |
 |---|---|---|---|---|---|
-| `search` | `search` | Suchergebnisseite beim Laden | `term`, `hits` | Twig | ⏳ #5 |
-| `form_submit` | `form submit` | Formular erfolgreich abgesendet | `name` (**keine** Feldinhalte) | Twig | ⏳ #5 |
+| `search` | `search view` | Suchfeld mit ausgefülltem Wert beim Laden (Auszeichnung am Formular) | `term` (`hits` nur per Twig) | Listener | ✅ #5 |
+| `form_submit` | `form submit` | Bestätigungsbox nach erfolgreichem Absenden sichtbar (`load`) | keine (**keine** Feldinhalte) | Regel | ✅ #5 |
 | `newsletter_signup` | `newsletter signup` | Anmeldung erfolgreich | `name` | Twig | ⏳ #10 |
 | `file_download` | `file download` | Klick auf Sulu-Medium | `name`, `type`, `id` | Listener | ✅ #4 |
 | `link_outbound` | `link outbound` | Klick auf fremde Domain | `host` (ohne Pfad und Query) | Listener | ✅ #4 |
 | `contact_click` | `contact click` | Klick auf `mailto:` oder `tel:` | `kind` (`mail` / `tel`), **ohne** Adresse oder Nummer | Listener | ✅ #4 |
-| `cta_click` | `cta click` | Klick auf Button / CTA | `name` | Twig | ⏳ #10 |
-| `teaser_click` | `teaser click` | Klick auf Teaser | `name`, `position` | Twig | ⏳ #3 |
-| `teaser_impression` | `teaser visible` | Teaser im Sichtbereich | `name`, `position` | Twig | ⏳ #10 |
+| `cta_click` | `cta click` | Klick auf Button / CTA | `name` | Regel | ✅ #10 |
+| `teaser_click` | `teaser click` | Klick auf Teaser | `name` | Regel | ✅ #10 |
+| `teaser_impression` | `teaser visible` | Teaser im Sichtbereich | `name` | Regel | ✅ #10 |
 | `video` | `video start` / `progress` / `complete` | Abspielen, 25/50/75 %, Ende | `title`, `percent` | Twig + Mini-Skript | ⏳ #5 |
 | `page_scroll` | `page scroll` | Marker bei 25/50/75/100 % sichtbar | `percent` | Twig | ⏳ #5 |
 | `engagement` | `page engaged` | `wait(ms)` / `pulse(ms)` | `seconds` | globals | ⏳ #10 |
-| `accordion_toggle` | `accordion toggle` | Klick | `name` | Twig | ⏳ #10 |
-| `share_click` | `share click` | Klick auf Teilen-Button | `target` | Twig | ⏳ #10 |
+| `accordion_toggle` | `accordion toggle` | Klick auf `<summary>` | `name` | Listener | ✅ #10 |
+| `share_click` | `share click` | Klick auf Teilen-Button | keine | Regel | ✅ #10 |
 
 ## Shop-Events (Sylius-Headless)
 
@@ -46,6 +46,15 @@ Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „Walke
 | `cart_view` | `cart view` | Warenkorbseite | `value`, `currency` | 🔒 #9 |
 | `checkout_begin` | `cart checkout` | „Zur Kasse“ | `value`, `currency` | 🔒 #9 |
 | `order_complete` | `order complete` | Rückkehr-Seite nach dem Checkout, **einmal pro Bestellung** | `id`, `value`, `currency`, je Position `product` | 🔒 #9 |
+
+## Regeln statt Template-Änderungen
+
+Listener und Regeln zeichnen das fertige HTML aus, **die Templates des Projekts und des
+Themes bleiben unverändert**. Eingebaut sind Links, `<details><summary>` und Suchfelder.
+Für das Tailwind-Theme liefert das Bundle fertige Regeln mit (`default_rules`, Klassen
+`iw-article-card`, `iw-button--*`, `iw-share`, `iw-form-success`). Eigene Regeln stehen in
+der Konfiguration (Beispiel in der `README.md`). Elemente mit eigenem `data-elb*`-Attribut
+werden nie überschrieben; so kann ein Template gezielt abweichen.
 
 ## Regeln für Werte
 

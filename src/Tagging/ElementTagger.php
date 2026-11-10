@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of WSC Sulu WalkerOS Bundle.
+ *
+ * (c) Christian Säum <Christian.Saeum@Web-SEO-Consulting.eu> - Web-SEO-Consulting.eu
+ *
+ * This source file is subject to the GNU Affero General Public License v3
+ * that is bundled with this source code in the file LICENSE.
+ */
+
+namespace WSC\SuluWalkerOSBundle\Tagging;
+
+use Dom\Element;
+use Dom\HTMLDocument;
+
+/**
+ * Zeichnet Elemente im fertigen HTML anhand von CSS-Regeln aus, ohne dass ein Template
+ * geändert werden muss.
+ *
+ * Eingebaut sind Akkordeons (<details><summary>) und Suchfelder mit Suchbegriff. Alle weiteren
+ * Regeln kommen aus der Konfiguration (siehe Configuration, Key "rules"). Eine Regel gehört zu
+ * einem Event und damit zu dessen Schalter. Elemente, die schon ein data-elb*-Attribut tragen,
+ * bleiben unberührt. Treffen mehrere Regeln dasselbe Element, werden die Aktionen
+ * zusammengelegt, sofern die Entität gleich ist.
+ *
+ * Werte in "data": ein fester Text, "@text" (Text des Elements), "@text:<css>" (Text eines
+ * Nachfahren) oder "@attr:<name>". Leere Werte entfallen, Texte sind auf 100 Zeichen gekürzt.
+ *
+ * @phpstan-type Rule array{event: string, selector: string, entity: string, action: string, data: array<string, string>}
+ */
+final class ElementTagger
+{
+    private const MAX_TEXT_LENGTH = 100;
+
+    private const BUILT_IN_ACCORDION = [
+        'event' => 'accordion_toggle',
+        'selector' => 'details > summary',
+        'entity' => 'accordion',
+        'action' => 'click:toggle',
+        'data' => ['name' => '@text'],
+    ];
+
+    public function __construct(private readonly AttributeBuilder $attributes)
+    {
+    }
+
+    /**
+     * Die Events, für die dieser Tagger zuständig sein kann (eingebaute und aus Regeln).
+     *
+     * @param list<Rule> $rules
+     *
+     * @return list<string>
+     */
+    public function events(array $rules): array
+    {
+        return \array_values(\array_unique([
+            'search',
+            self::BUILT_IN_ACCORDION['event'],
+            ...\array_map(static fn (array $rule): string => $rule['event'], $rules),
+        ]));
+    }
+
+    /**
+     * @param array<string, bool> $enabled Event => an
+     * @param list<Rule> $rules
+     *
+     * @return bool ob etwas geändert wurde
+     */
+    public function apply(HTMLDocument $document, array $enabled, array $rules): bool
+    {
+        /** @var \SplObjectStorage<Element, array{entity: string, data: array<string, string>, actions: list<string>}> $pending */
+        $pending = new \SplObjectStorage();
+
+        foreach ([self::BUILT_IN_ACCORDION, ...$rules] as $rule) {
+            if ($enabled[$rule['event']] ?? false) {
+                $this->collectRule($document, $rule, $pending);
+            }
+        }
+        if ($enabled['search'] ?? false) {
+            $this->collectSearch($document, $pending);
+        }
+
+        foreach ($pending as $element) {
+            /** @var array{entity: string, data: array<string, string>, actions: list<string>} $info */
+            $info = $pending[$element];
+            foreach ($this->attributes->entityAttributes($info['entity'], $info['data']) as $name => $value) {
+                $element->setAttribute($name, $value);
+            }
+            $element->setAttribute('data-elbaction', $this->attributes->actionValue(\implode(';', $info['actions'])));
+        }
+
+        return \count($pending) > 0;
+    }
+
+    /**
+     * @param Rule $rule
+     * @param \SplObjectStorage<Element, array{entity: string, data: array<string, string>, actions: list<string>}> $pending
+     */
+    private function collectRule(HTMLDocument $document, array $rule, \SplObjectStorage $pending): void
+    {
+        foreach ($document->querySelectorAll($rule['selector']) as $element) {
+            if ($this->hasWalkerAttribute($element)) {
+                continue;
+            }
+
+            $data = [];
+            foreach ($rule['data'] as $key => $source) {
+                $value = $this->resolve($element, $source);
+                if ('' !== $value) {
+                    $data[$key] = $value;
+                }
+            }
+
+            $this->register($pending, $element, $rule['entity'], $data, $rule['action']);
+        }
+    }
+
+    /**
+     * Ein Suchfeld mit ausgefülltem Wert (Ergebnisseite): die Auszeichnung sitzt am Formular.
+     *
+     * @param \SplObjectStorage<Element, array{entity: string, data: array<string, string>, actions: list<string>}> $pending
+     */
+    private function collectSearch(HTMLDocument $document, \SplObjectStorage $pending): void
+    {
+        foreach ($document->querySelectorAll('input[type="search"]') as $input) {
+            $term = $this->normalizeText($input->getAttribute('value') ?? '');
+            $form = $input->closest('form');
+            if ('' === $term || null === $form || $this->hasWalkerAttribute($form) || $pending->contains($form)) {
+                continue;
+            }
+
+            $this->register($pending, $form, 'search', ['term' => $term], 'load:view');
+        }
+    }
+
+    /**
+     * @param \SplObjectStorage<Element, array{entity: string, data: array<string, string>, actions: list<string>}> $pending
+     * @param array<string, string> $data
+     */
+    private function register(\SplObjectStorage $pending, Element $element, string $entity, array $data, string $action): void
+    {
+        if (!$pending->contains($element)) {
+            $pending[$element] = ['entity' => $entity, 'data' => $data, 'actions' => [$action]];
+
+            return;
+        }
+
+        /** @var array{entity: string, data: array<string, string>, actions: list<string>} $info */
+        $info = $pending[$element];
+        if ($info['entity'] !== $entity || \in_array($action, $info['actions'], true)) {
+            return;
+        }
+
+        $info['actions'][] = $action;
+        $info['data'] += $data;
+        $pending[$element] = $info;
+    }
+
+    private function resolve(Element $element, string $source): string
+    {
+        if ('@text' === $source) {
+            return $this->normalizeText($element->textContent);
+        }
+        if (\str_starts_with($source, '@text:')) {
+            $node = $element->querySelector(\substr($source, 6));
+
+            return $this->normalizeText(null === $node ? '' : $node->textContent);
+        }
+        if (\str_starts_with($source, '@attr:')) {
+            return $this->normalizeText($element->getAttribute(\substr($source, 6)) ?? '');
+        }
+
+        return $source;
+    }
+
+    private function normalizeText(?string $text): string
+    {
+        $text = \trim((string) \preg_replace('/\s+/u', ' ', $text ?? ''));
+
+        return \mb_strlen($text) > self::MAX_TEXT_LENGTH ? \mb_substr($text, 0, self::MAX_TEXT_LENGTH) : $text;
+    }
+
+    private function hasWalkerAttribute(Element $element): bool
+    {
+        foreach ($element->attributes as $attribute) {
+            if (\str_starts_with($attribute->name, 'data-elb')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

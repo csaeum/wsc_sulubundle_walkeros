@@ -44,8 +44,27 @@ class LinkTagger
             return $html;
         }
 
-        $own = \array_map($this->normalizeHost(...), [$currentHost, ...$internalHosts]);
         $document = HTMLDocument::createFromString($html, \LIBXML_NOERROR);
+
+        return $this->apply($document, $currentHost, $internalHosts, $enabled) ? $document->saveHtml() : $html;
+    }
+
+    /**
+     * Zeichnet die Links eines bereits geparsten Dokuments aus (damit die Seite nur einmal
+     * geparst werden muss).
+     *
+     * @param list<string> $internalHosts
+     * @param array{file_download: bool, link_outbound: bool, contact_click: bool} $enabled
+     *
+     * @return bool ob etwas geändert wurde
+     */
+    public function apply(HTMLDocument $document, string $currentHost, array $internalHosts, array $enabled): bool
+    {
+        if (!\in_array(true, $enabled, true)) {
+            return false;
+        }
+
+        $own = \array_map($this->normalizeHost(...), [$currentHost, ...$internalHosts]);
 
         $changed = false;
         foreach ($document->querySelectorAll('a[href]') as $link) {
@@ -66,7 +85,7 @@ class LinkTagger
             $changed = true;
         }
 
-        return $changed ? $document->saveHtml() : $html;
+        return $changed;
     }
 
     /**

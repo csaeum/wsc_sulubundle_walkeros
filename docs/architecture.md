@@ -31,7 +31,8 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
 | `EventListener\TaggingCacheTagSubscriber` / `TaggingCacheInvalidator` | Tag `wsc-walkeros` an jeder Website-Antwort, Entwertung beim Speichern |
 | `Tagging\AttributeBuilder` | Reine Textlogik: baut `data-elb*`-Attribute, escaped für walkerOS-Syntax und HTML, lehnt ungültige Eingaben ab |
 | `Tagging\LinkTagger` | Reine HTML-Logik: zeichnet Links auf Sulu-Medien (`file`), fremde Hosts (`link`) und `mailto:`/`tel:` (`contact`) aus. Parser: `Dom\HTMLDocument` (PHP 8.4). Links mit eigenem `data-elb*` bleiben unberührt; ohne Treffer kommt der Text unverändert zurück |
-| `EventListener\LinkTaggingListener` | Wendet den `LinkTagger` auf HTML-Antworten der Website an (Priorität -64, vor dem Sulu-HTTP-Cache). Bei „aus“ oder Fehlern bleibt die Antwort unverändert |
+| `Tagging\ElementTagger` | Zeichnet Elemente per CSS-Regel aus (eingebaut: Akkordeon, Suche; dazu Regeln aus der Konfiguration, Standardregeln in `DefaultRules` für das Tailwind-Theme). Mehrere Regeln am selben Element werden zu einer Aktionsliste zusammengelegt |
+| `EventListener\HtmlTaggingListener` | Parst die Antwort einmal und wendet `LinkTagger` und `ElementTagger` an auf HTML-Antworten der Website (Priorität -64, vor dem Sulu-HTTP-Cache). Bei „aus“ oder Fehlern bleibt die Antwort unverändert |
 | `Twig\WalkerOSExtension` | `wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`; leer bei „aus“, bei Fehlern im Debug eine Exception, live nur ein Log-Eintrag |
 | `Resources/js` | React-View des Tabs (drei Zustände je Schalter) |
 

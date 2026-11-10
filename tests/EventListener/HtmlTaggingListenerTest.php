@@ -26,20 +26,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use WSC\SuluWalkerOSBundle\DependencyInjection\Configuration;
-use WSC\SuluWalkerOSBundle\EventListener\LinkTaggingListener;
+use WSC\SuluWalkerOSBundle\EventListener\HtmlTaggingListener;
 use WSC\SuluWalkerOSBundle\Service\TaggingSettings;
 use WSC\SuluWalkerOSBundle\Service\WebspaceTagging;
 use WSC\SuluWalkerOSBundle\Tagging\AttributeBuilder;
+use WSC\SuluWalkerOSBundle\Tagging\ElementTagger;
 use WSC\SuluWalkerOSBundle\Tagging\LinkTagger;
 
-final class LinkTaggingListenerTest extends TestCase
+final class HtmlTaggingListenerTest extends TestCase
 {
     private const HTML = '<!DOCTYPE html><html><head></head><body><a href="https://example.org/">x</a></body></html>';
 
     /**
      * @param array<string, mixed> $config
+     * @param list<array{event: string, selector: string, entity: string, action: string, data: array<string, string>}> $rules
      */
-    private function listener(array $config, bool $withWebspace = true, ?LinkTagger $tagger = null): LinkTaggingListener
+    private function listener(array $config, bool $withWebspace = true, ?LinkTagger $tagger = null, array $rules = []): HtmlTaggingListener
     {
         /** @var array{defaults: array{enabled: bool, events: array<string, bool|null>}, webspaces: array<string, array{enabled: bool|null, events: array<string, bool|null>}>} $processed */
         $processed = (new Processor())->processConfiguration(new Configuration(), [$config]);
@@ -52,18 +54,20 @@ final class LinkTaggingListenerTest extends TestCase
         $analyzer = $this->createStub(RequestAnalyzerInterface::class);
         $analyzer->method('getWebspace')->willReturn($webspace);
 
-        return new LinkTaggingListener(
+        return new HtmlTaggingListener(
             new WebspaceTagging(new TaggingSettings($processed), $analyzer),
             $tagger ?? new LinkTagger(new AttributeBuilder(), '/media/{id}/download/{slug}'),
+            new ElementTagger(new AttributeBuilder()),
             $this->createStub(LoggerInterface::class),
             [],
+            $rules,
         );
     }
 
-    private function dispatch(LinkTaggingListener $listener, Response $response, int $type = HttpKernelInterface::MAIN_REQUEST): Response
+    private function dispatch(HtmlTaggingListener $listener, Response $response, int $type = HttpKernelInterface::MAIN_REQUEST): Response
     {
         $kernel = $this->createStub(HttpKernelInterface::class);
-        $listener->tagLinks(new ResponseEvent($kernel, Request::create('https://example.com/'), $type, $response));
+        $listener->tagHtml(new ResponseEvent($kernel, Request::create('https://example.com/'), $type, $response));
 
         return $response;
     }
@@ -87,9 +91,10 @@ final class LinkTaggingListenerTest extends TestCase
         self::assertSame(self::HTML, $response->getContent());
     }
 
-    public function testAllThreeEventsOffLeavesTheResponseIdentical(): void
+    public function testAllResponsibleEventsOffLeavesTheResponseIdentical(): void
     {
-        $config = ['defaults' => ['enabled' => true, 'events' => ['file_download' => false, 'link_outbound' => false, 'contact_click' => false]]];
+        $off = \array_fill_keys(['file_download', 'link_outbound', 'contact_click', 'search', 'accordion_toggle'], false);
+        $config = ['defaults' => ['enabled' => true, 'events' => $off]];
 
         self::assertSame(self::HTML, $this->dispatch($this->listener($config), $this->html())->getContent());
     }
@@ -122,10 +127,27 @@ final class LinkTaggingListenerTest extends TestCase
     public function testRendererFailureNeverBreaksThePage(): void
     {
         $tagger = $this->createStub(LinkTagger::class);
-        $tagger->method('tag')->willThrowException(new \RuntimeException('boom'));
+        $tagger->method('apply')->willThrowException(new \RuntimeException('boom'));
 
         $response = $this->dispatch($this->listener(['defaults' => ['enabled' => true]], true, $tagger), $this->html());
 
         self::assertSame(self::HTML, $response->getContent());
+    }
+
+    public function testElementsAreTaggedInTheSameRun(): void
+    {
+        $html = '<!DOCTYPE html><html><head></head><body><details><summary>Frage</summary>x</details></body></html>';
+        $response = $this->dispatch($this->listener(['defaults' => ['enabled' => true]]), $this->html($html));
+
+        self::assertStringContainsString('data-elb="accordion"', (string) $response->getContent());
+    }
+
+    public function testConfiguredRuleIsApplied(): void
+    {
+        $rules = [['event' => 'cta_click', 'selector' => '.cta', 'entity' => 'cta', 'action' => 'click', 'data' => []]];
+        $html = '<!DOCTYPE html><html><head></head><body><p class="cta">x</p></body></html>';
+        $response = $this->dispatch($this->listener(['defaults' => ['enabled' => true]], true, null, $rules), $this->html($html));
+
+        self::assertStringContainsString('data-elb="cta"', (string) $response->getContent());
     }
 }
