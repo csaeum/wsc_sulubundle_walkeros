@@ -7,7 +7,7 @@
 
 **Aktives Issue:** #5 / #10 – Events ohne Template-Änderung (Branch `feature/grundgeruest`), Code und Doku fertig, Commit wartet auf Freigabe
 **Erledigt diese Sitzung:** #4 committet (`9ee6953`). `ElementTagger` (Regeln per CSS-Selektor, eingebaut Akkordeon und Suche, Standardregeln für das Tailwind-Theme: Formular-Erfolg, Teaser, CTA, Share), Listener umbenannt in `HtmlTaggingListener` (eine Seite, ein Parse). 65 Tests grün, im Sulu-Frontend geprüft.
-**Nächster Schritt:** #5/#10 sind umgesetzt (`video` als Listener + `walkeros-video.js`, ungecommittet). Das Skript ist nur mit Node-Logiktest und gefälschtem Player geprüft; echter Lauf mit `walker.js` und echtem YouTube/Vimeo-Frame steht noch aus (#11). Dann #11 (Consent/`walker.js` andocken), CI 1:1 mit `docker run`, Push, Gegenprobe. Sulu-HTTP-Cache in Nicht-Dev-Umgebung noch ungeprüft.
+**Nächster Schritt:** #5/#10 sind umgesetzt (`video` als Listener + `walkeros-video.js`, ungecommittet). Das Skript ist nur mit Node-Logiktest und gefälschtem Player geprüft; echter Lauf mit `walker.js` und echtem YouTube/Vimeo-Frame steht noch aus (wartet auf `consentanalytics` #47, Ablauf in `docs/consent.md`). Dann #11 (Consent/`walker.js` andocken), CI 1:1 mit `docker run`, Push, Gegenprobe. Sulu-HTTP-Cache in Nicht-Dev-Umgebung noch ungeprüft.
 **Blocker / Offene Fragen:** Mirror nach GitHub und Dependabot alerts richtet Christian ein (siehe globale `git.md`).
 **Stolperfallen:**
 - `composer update` im DDEV bricht am Ende mit „Could not authenticate against github.com" ab (Flex-Rezepte). Pakete sind trotzdem installiert.
