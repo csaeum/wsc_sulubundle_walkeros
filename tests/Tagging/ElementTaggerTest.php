@@ -157,4 +157,43 @@ final class ElementTaggerTest extends TestCase
     {
         self::assertStringNotContainsString('data-elbaction', $this->tagged('<p>x</p>', ['page_scroll' => false, 'engagement' => false]));
     }
+
+    public function testYoutubeEmbedIsTaggedAndGetsJsApi(): void
+    {
+        $html = $this->tagged('<div data-consent-src-value="https://www.youtube.com/embed/abc_123"><iframe src="https://www.youtube.com/embed/abc_123"></iframe></div>', ['video' => true]);
+
+        self::assertStringContainsString('data-elb="video"', $html);
+        self::assertStringContainsString('data-elb-video="provider:youtube;id:abc_123"', $html);
+        self::assertSame(1, \substr_count($html, 'data-elb="video"'));
+        self::assertSame(2, \substr_count($html, 'enablejsapi=1'));
+    }
+
+    public function testYoutubePlaylistUsesTheListId(): void
+    {
+        $html = $this->tagged('<iframe src="https://www.youtube.com/embed/videoseries?list=PL123"></iframe>', ['video' => true]);
+
+        self::assertStringContainsString('data-elb-video="provider:youtube;id:PL123"', $html);
+        self::assertStringContainsString('list=PL123&amp;enablejsapi=1', $html);
+    }
+
+    public function testVimeoIsTaggedWithoutChangingTheAddress(): void
+    {
+        $html = $this->tagged('<iframe src="https://player.vimeo.com/video/987654"></iframe>', ['video' => true]);
+
+        self::assertStringContainsString('data-elb-video="provider:vimeo;id:987654"', $html);
+        self::assertStringNotContainsString('enablejsapi', $html);
+    }
+
+    public function testHostedVideoIsTaggedWithItsFileName(): void
+    {
+        $html = $this->tagged('<video src="/uploads/media/Mein%20Film.mp4" controls></video>', ['video' => true]);
+
+        self::assertStringContainsString('data-elb-video="provider:file;id:Mein Film"', $html);
+    }
+
+    public function testForeignIframesAndSwitchedOffVideoStayUntouched(): void
+    {
+        self::assertStringNotContainsString('data-elb', $this->tagged('<iframe src="https://example.org/embed/1"></iframe>', ['video' => true]));
+        self::assertStringNotContainsString('data-elb', $this->tagged('<iframe src="https://www.youtube.com/embed/abc"></iframe>', ['video' => false]));
+    }
 }

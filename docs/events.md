@@ -28,7 +28,7 @@ Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „Walke
 | `cta_click` | `cta click` | Klick auf Button / CTA | `name` | Regel | ✅ #10 |
 | `teaser_click` | `teaser click` | Klick auf Teaser | `name` | Regel | ✅ #10 |
 | `teaser_impression` | `teaser visible` | Teaser im Sichtbereich | `name` | Regel | ✅ #10 |
-| `video` | `video start` / `progress` / `complete` | Abspielen, 25/50/75 %, Ende | `title`, `percent` | Twig + Mini-Skript | ⏳ #5 |
+| `video` | `video start` / `progress` / `complete` | Abspielen, 25/50/75 %, Ende | `provider` (`youtube`/`vimeo`/`file`), `id`, bei `progress` `percent` | Listener + Skript | ✅ #5 |
 | `page_scroll` | `page scroll_25` / `scroll_50` / `scroll_75` / `scroll_100` | Seite zu 25/50/75/100 % gescrollt (am `<body>`, einmal je Stufe) | Stufe im Aktionsnamen | Listener | ✅ #5 |
 | `engagement` | `page engaged_15` / `engaged_30` / `engaged_60` | 15/30/60 Sekunden nach dem Laden (`wait`) | Stufe im Aktionsnamen | Listener | ✅ #10 |
 | `accordion_toggle` | `accordion toggle` | Klick auf `<summary>` | `name` | Listener | ✅ #10 |
@@ -69,6 +69,19 @@ wsc_sulu_walkeros:
 Themes bleibt erhalten, die Aktionen werden angehängt. Ein Trigger kann keine Felder
 mitgeben, deshalb steckt die Stufe im Aktionsnamen. Das Mapping im Stack
 (`Docker-Stacks/analytics-walkeros` #10) muss diese Namen kennen.
+
+## Video-Skript
+
+walker.js kennt keine Video-Player. Der Listener markiert deshalb eingebettete Videos
+(YouTube, Vimeo, eigene Datei) mit `data-elb="video"` und `data-elb-video="provider:…;id:…"`
+und hängt an YouTube-Adressen `enablejsapi=1`. Die Events erzeugt das mitgelieferte Skript
+`walkeros-video.js`, das nur `elb()` aufruft und selbst nichts sendet. Es liegt nach
+`bin/console assets:install` unter `/bundles/wscsuluwalkeros/walkeros-video.js` und muss
+**nach `walker.js` und nach der Einwilligung** geladen werden. Das Laden übernimmt das
+Consent-Bundle (siehe #11), dieses Bundle lädt es nicht. Der YouTube- oder Vimeo-Frame
+erscheint ohnehin erst nach Zustimmung; das Skript wartet auf dessen Adresse.
+`id` ist bei `provider:file` der Dateiname ohne Endung, bei einer YouTube-Playlist die
+Listen-Kennung.
 
 ## Regeln für Werte
 

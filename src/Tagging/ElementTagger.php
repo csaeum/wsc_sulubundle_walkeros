@@ -69,6 +69,7 @@ final class ElementTagger
         return \array_values(\array_unique([
             'search',
             ...\array_keys(self::BODY_ACTIONS),
+            'video',
             self::BUILT_IN_ACCORDION['event'],
             ...\array_map(static fn (array $rule): string => $rule['event'], $rules),
         ]));
@@ -104,8 +105,80 @@ final class ElementTagger
         }
 
         $body = $this->tagBody($document, $enabled);
+        $video = ($enabled['video'] ?? false) && $this->tagVideos($document);
 
-        return \count($pending) > 0 || $body;
+        return \count($pending) > 0 || $body || $video;
+    }
+
+    /**
+     * Markiert eingebettete Videos (YouTube, Vimeo, eigene Datei) mit der Entität "video" und
+     * Anbieter und Kennung. Ohne Aktion: die Events (start, progress, complete) erzeugt das
+     * mitgelieferte Skript walkeros-video.js, weil kein Trigger von walker.js den Player kennt.
+     * YouTube-Adressen bekommen enablejsapi=1, sonst meldet der Player nichts zurück.
+     */
+    private function tagVideos(HTMLDocument $document): bool
+    {
+        $changed = false;
+
+        foreach ($document->querySelectorAll('[data-consent-src-value], iframe[src], video') as $element) {
+            $source = $element->getAttribute('data-consent-src-value') ?? $element->getAttribute('src') ?? '';
+            $info = 'video' === \strtolower($element->localName) ? $this->fileVideo($element) : $this->embeddedVideo($source);
+            if (null === $info) {
+                continue;
+            }
+
+            foreach (['data-consent-src-value', 'src'] as $attribute) {
+                $value = $element->getAttribute($attribute);
+                if (null !== $value && 'youtube' === $info['provider'] && !\str_contains($value, 'enablejsapi=')) {
+                    $element->setAttribute($attribute, $value . (\str_contains($value, '?') ? '&' : '?') . 'enablejsapi=1');
+                    $changed = true;
+                }
+            }
+
+            if ($this->hasWalkerAttribute($element) || null !== $element->closest('[data-elb="video"]')) {
+                continue;
+            }
+
+            foreach ($this->attributes->entityAttributes('video', $info) as $name => $value) {
+                $element->setAttribute($name, $value);
+            }
+            $changed = true;
+        }
+
+        return $changed;
+    }
+
+    /**
+     * @return array{provider: string, id: string}|null
+     */
+    private function embeddedVideo(string $url): ?array
+    {
+        if (1 === \preg_match('#^(?:https:)?//(?:www\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]+)(?:\?(.*))?$#', $url, $match)) {
+            if ('videoseries' === $match[1]) {
+                \parse_str($match[2] ?? '', $query);
+
+                return isset($query['list']) && \is_string($query['list']) ? ['provider' => 'youtube', 'id' => $query['list']] : null;
+            }
+
+            return ['provider' => 'youtube', 'id' => $match[1]];
+        }
+
+        if (1 === \preg_match('#^(?:https:)?//player\.vimeo\.com/video/(\d+)#', $url, $match)) {
+            return ['provider' => 'vimeo', 'id' => $match[1]];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{provider: string, id: string}
+     */
+    private function fileVideo(Element $video): array
+    {
+        $source = $video->getAttribute('src') ?? $video->querySelector('source[src]')?->getAttribute('src') ?? '';
+        $name = \pathinfo((string) \parse_url($source, \PHP_URL_PATH), \PATHINFO_FILENAME);
+
+        return ['provider' => 'file', 'id' => $this->normalizeText(\rawurldecode($name))];
     }
 
     /**
