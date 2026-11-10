@@ -6,7 +6,7 @@ Theme**. Von dort gehen die Events über den walkerOS-Stack an GA4, Matomo, Meta
 und weitere Ziele.
 
 - **Twig-Funktionen** für Theme-Entwickler (`wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`): fertige, korrekt escapte Attribute, siehe [docs/theme.md](docs/theme.md)
-- **Response-Listener** (geplant, #4): Downloads und externe Links werden automatisch ausgezeichnet
+- **Response-Listener**: Downloads, externe Links und `mailto:`/`tel:`-Links werden automatisch ausgezeichnet (ohne Zutun des Themes)
 - **Schalter pro Webspace**: Tagging ist standardmäßig **aus**, jedes Event ist einzeln abschaltbar
 
 Das Bundle lädt **kein** Skript und fragt **keine** Einwilligung ab. Dafür ist ein Consent
@@ -15,7 +15,7 @@ Manager nötig, der `walker.js` erst nach Zustimmung lädt, z. B.
 Ohne Einwilligung sind die Attribute wirkungslos.
 
 > **Stand:** Grundgerüst (Phase 1). Der Schalter pro Webspace (Konfiguration und Sulu-Admin)
-> und die Twig-Funktionen sind fertig, die einzelnen Events und der Listener folgen in den nächsten Phasen (Stand je Event: [docs/events.md](docs/events.md)). Roadmap: Issue #1 im Forgejo-Repository.
+> und die Twig-Funktionen und der Listener für Links sind fertig, die übrigen Events folgen in den nächsten Phasen (Stand je Event: [docs/events.md](docs/events.md)). Roadmap: Issue #1 im Forgejo-Repository.
 
 ---
 
@@ -69,6 +69,7 @@ Die Rechte werden pro Webspace vergeben (`wsc.walkeros.webspaces.<key>`).
 
 ```yaml
 wsc_sulu_walkeros:
+    internal_hosts: [shop.example.com]
     defaults:
         enabled: false          # Standard: aus
         events:                 # alle Events sind an, sobald das Tagging an ist
@@ -79,6 +80,9 @@ wsc_sulu_walkeros:
             events:
                 video: false    # einzelnes Event abschalten
 ```
+
+`internal_hosts` (Liste) nennt eigene Hosts neben dem aktuellen, z. B. eine Shop-Domain
+(Platzhalter `shop.example.com`); Links dorthin gelten nicht als externe Links.
 
 Ein nicht gesetzter Wert erbt den Standard. Werte aus dem Admin haben Vorrang vor der Konfiguration. Ist das Tagging eines Webspaces aus, ist auch
 jedes seiner Events aus. Außerhalb einer Website-Anfrage (Admin, Konsole) ist es immer aus.

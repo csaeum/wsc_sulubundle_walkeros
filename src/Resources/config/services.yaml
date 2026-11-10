@@ -43,3 +43,11 @@ services:
     WSC\SuluWalkerOSBundle\Twig\WalkerOSExtension:
         arguments:
             $debug: '%kernel.debug%'
+
+    WSC\SuluWalkerOSBundle\Tagging\LinkTagger:
+        arguments:
+            $downloadPathTemplate: '%sulu_media.media_manager.media_download_path%'
+
+    WSC\SuluWalkerOSBundle\EventListener\LinkTaggingListener:
+        arguments:
+            $internalHosts: '%wsc_sulu_walkeros.internal_hosts%'

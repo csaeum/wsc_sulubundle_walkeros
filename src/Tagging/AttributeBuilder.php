@@ -34,12 +34,25 @@ final class AttributeBuilder
      */
     public function entity(string $entity, array $data = []): string
     {
+        return $this->toHtml($this->entityAttributes($entity, $data));
+    }
+
+    /**
+     * Die Attribute einer Entität als Name => Wert, Werte nur für walkerOS geschützt (nicht für HTML).
+     * Für Code, der Attribute über das DOM setzt; das DOM escaped beim Ausgeben selbst.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, string>
+     */
+    public function entityAttributes(string $entity, array $data = []): array
+    {
         $this->assertName($entity, 'entity');
 
-        $attributes = \sprintf('data-elb="%s"', $entity);
+        $attributes = ['data-elb' => $entity];
         $encoded = $this->encodePairs($data);
         if ('' !== $encoded) {
-            $attributes .= \sprintf(' data-elb-%s="%s"', $entity, $this->escapeHtml($encoded));
+            $attributes['data-elb-' . $entity] = $encoded;
         }
 
         return $attributes;
@@ -50,6 +63,14 @@ final class AttributeBuilder
      */
     public function action(string $actions): string
     {
+        return $this->toHtml(['data-elbaction' => $this->actionValue($actions)]);
+    }
+
+    /**
+     * Wert für data-elbaction, nur geprüft und normalisiert (nicht für HTML geschützt).
+     */
+    public function actionValue(string $actions): string
+    {
         $parts = \array_map('trim', \explode(';', $actions));
         foreach ($parts as $part) {
             if (1 !== \preg_match(self::ACTION_PATTERN, $part)) {
@@ -57,7 +78,7 @@ final class AttributeBuilder
             }
         }
 
-        return \sprintf('data-elbaction="%s"', $this->escapeHtml(\implode(';', $parts)));
+        return \implode(';', $parts);
     }
 
     /**
@@ -69,7 +90,21 @@ final class AttributeBuilder
     {
         $encoded = $this->encodePairs($globals);
 
-        return '' === $encoded ? '' : \sprintf('data-elbglobals="%s"', $this->escapeHtml($encoded));
+        return '' === $encoded ? '' : $this->toHtml(['data-elbglobals' => $encoded]);
+    }
+
+    /**
+     * @param array<string, string> $attributes
+     */
+    private function toHtml(array $attributes): string
+    {
+        $html = [];
+        foreach ($attributes as $name => $value) {
+            // The entity name is validated, so it is safe in the attribute name and value
+            $html[] = \sprintf('%s="%s"', $name, $this->escapeHtml($value));
+        }
+
+        return \implode(' ', $html);
     }
 
     /**

@@ -73,6 +73,11 @@ final class Configuration implements ConfigurationInterface
 
         $root
             ->children()
+                ->arrayNode('internal_hosts')
+                    ->info('Own hosts besides the current one (e.g. a shop domain). Links to them are not outbound links.')
+                    ->scalarPrototype()->end()
+                    ->defaultValue([])
+                ->end()
                 ->arrayNode('defaults')
                     ->info('Values for all webspaces. Tagging is off unless switched on explicitly.')
                     ->addDefaultsIfNotSet()
