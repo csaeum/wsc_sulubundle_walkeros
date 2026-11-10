@@ -5,7 +5,7 @@ diese Attribute im Browser und erzeugt daraus Content-Events, **ohne eigenes Jav
 Theme**. Von dort gehen die Events über den walkerOS-Stack an GA4, Matomo, Meta, Pinterest
 und weitere Ziele.
 
-- **Twig-Funktionen** für Theme-Entwickler (geplant, #3): fertige, korrekt escapte Attribute
+- **Twig-Funktionen** für Theme-Entwickler (`wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`): fertige, korrekt escapte Attribute, siehe [docs/theme.md](docs/theme.md)
 - **Response-Listener** (geplant, #4): Downloads und externe Links werden automatisch ausgezeichnet
 - **Schalter pro Webspace**: Tagging ist standardmäßig **aus**, jedes Event ist einzeln abschaltbar
 
@@ -15,7 +15,7 @@ Manager nötig, der `walker.js` erst nach Zustimmung lädt, z. B.
 Ohne Einwilligung sind die Attribute wirkungslos.
 
 > **Stand:** Grundgerüst (Phase 1). Der Schalter pro Webspace (Konfiguration und Sulu-Admin)
-> ist fertig, Twig-Funktionen und Listener folgen in den nächsten Phasen. Roadmap: Issue #1 im Forgejo-Repository.
+> und die Twig-Funktionen sind fertig, die einzelnen Events und der Listener folgen in den nächsten Phasen (Stand je Event: [docs/events.md](docs/events.md)). Roadmap: Issue #1 im Forgejo-Repository.
 
 ---
 
@@ -91,8 +91,8 @@ Events in zwei Gruppen (im Admin getrennt dargestellt):
 - **Shop-Events** (für `wsc_sulubundle_syliusheadless`): `product_view`, `list_view`,
   `product_click`, `cart_add`, `cart_remove`, `cart_view`, `checkout_begin`, `order_complete`
 
-Die walkerOS-Eventnamen und Felder stehen in `docs/events.md`. Welche Events schon
-Attribute erzeugen, zeigt die Roadmap (Issue #1); die Schalter sind vorab angelegt.
+Die walkerOS-Eventnamen, Felder und der Umsetzungsstand stehen in [docs/events.md](docs/events.md);
+die Schalter sind vorab angelegt.
 
 ## Versionen
 

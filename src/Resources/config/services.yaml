@@ -39,3 +39,7 @@ services:
     WSC\SuluWalkerOSBundle\EventListener\TaggingCacheInvalidator:
         arguments:
             $cacheManager: '@?sulu_http_cache.cache_manager'
+
+    WSC\SuluWalkerOSBundle\Twig\WalkerOSExtension:
+        arguments:
+            $debug: '%kernel.debug%'

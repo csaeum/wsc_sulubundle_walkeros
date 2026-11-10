@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of WSC Sulu WalkerOS Bundle.
+ *
+ * (c) Christian Säum <Christian.Saeum@Web-SEO-Consulting.eu> - Web-SEO-Consulting.eu
+ *
+ * This source file is subject to the GNU Affero General Public License v3
+ * that is bundled with this source code in the file LICENSE.
+ */
+
+namespace WSC\SuluWalkerOSBundle\Tests\Twig;
+
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Sulu\Component\Localization\Localization;
+use Sulu\Component\Webspace\Analyzer\RequestAnalyzerInterface;
+use Sulu\Component\Webspace\Webspace;
+use Symfony\Component\Config\Definition\Processor;
+use Twig\Environment;
+use Twig\Error\RuntimeError;
+use Twig\Loader\ArrayLoader;
+use WSC\SuluWalkerOSBundle\DependencyInjection\Configuration;
+use WSC\SuluWalkerOSBundle\Service\TaggingSettings;
+use WSC\SuluWalkerOSBundle\Service\WebspaceTagging;
+use WSC\SuluWalkerOSBundle\Tagging\AttributeBuilder;
+use WSC\SuluWalkerOSBundle\Twig\WalkerOSExtension;
+
+final class WalkerOSExtensionTest extends TestCase
+{
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function twig(array $config, bool $debug = false, ?LoggerInterface $logger = null, bool $withWebspace = true): Environment
+    {
+        /** @var array{defaults: array{enabled: bool, events: array<string, bool|null>}, webspaces: array<string, array{enabled: bool|null, events: array<string, bool|null>}>} $processed */
+        $processed = (new Processor())->processConfiguration(new Configuration(), [$config]);
+
+        $webspace = null;
+        if ($withWebspace) {
+            $webspace = new Webspace();
+            $webspace->setKey('example');
+        }
+        $localization = new Localization('de');
+
+        $analyzer = $this->createStub(RequestAnalyzerInterface::class);
+        $analyzer->method('getWebspace')->willReturn($webspace);
+        $analyzer->method('getCurrentLocalization')->willReturn($localization);
+
+        $extension = new WalkerOSExtension(
+            new WebspaceTagging(new TaggingSettings($processed), $analyzer),
+            new AttributeBuilder(),
+            $logger ?? $this->createStub(LoggerInterface::class),
+            $debug,
+        );
+
+        $twig = new Environment(new ArrayLoader([
+            'body' => '<body {{ wsc_elb_globals({template: "default", breadcrumb: ["Start", "Käse"]}) }}>',
+            'teaser' => '<div {{ wsc_elb_entity("teaser", {title: title}, "teaser_click") }} {{ wsc_elb_action("click", "teaser_click") }}>',
+            'bad' => '<div {{ wsc_elb_entity("shopping cart") }}>',
+            'unknown' => '<div {{ wsc_elb_action("click", "no_such_event") }}>',
+        ]), ['autoescape' => 'html']);
+        $twig->addExtension($extension);
+
+        return $twig;
+    }
+
+    public function testTaggingOffRendersNothing(): void
+    {
+        $twig = $this->twig([]);
+
+        self::assertSame('<body >', $twig->render('body'));
+        self::assertSame('<div  >', $twig->render('teaser', ['title' => 'x']));
+    }
+
+    public function testGlobalsContainWebspaceLanguageAndGivenValues(): void
+    {
+        $twig = $this->twig(['defaults' => ['enabled' => true]]);
+
+        self::assertSame(
+            '<body data-elbglobals="webspace:example;language:de;template:default;breadcrumb:Start/Käse">',
+            $twig->render('body'),
+        );
+    }
+
+    public function testSpecialCharactersDoNotBreakTheHtml(): void
+    {
+        $twig = $this->twig(['defaults' => ['enabled' => true]]);
+
+        $html = $twig->render('teaser', ['title' => 'Käse "Bergblick"; it\'s']);
+
+        self::assertSame(
+            '<div data-elb="teaser" data-elb-teaser="title:Käse &quot;Bergblick&quot;\; it\&apos;s" data-elbaction="click">',
+            $html,
+        );
+    }
+
+    public function testSingleEventCanBeSwitchedOff(): void
+    {
+        $twig = $this->twig(['defaults' => ['enabled' => true], 'webspaces' => ['example' => ['events' => ['teaser_click' => false]]]]);
+
+        self::assertSame('<div  >', $twig->render('teaser', ['title' => 'x']));
+        self::assertStringContainsString('data-elbglobals', $twig->render('body'));
+    }
+
+    public function testWithoutWebspaceNothingIsRendered(): void
+    {
+        $twig = $this->twig(['defaults' => ['enabled' => true]], false, null, false);
+
+        self::assertSame('<body >', $twig->render('body'));
+    }
+
+    public function testInvalidCallIsSkippedAndLoggedOnLiveSites(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::exactly(2))->method('warning');
+        $twig = $this->twig(['defaults' => ['enabled' => true]], false, $logger);
+
+        self::assertSame('<div >', $twig->render('bad'));
+        self::assertSame('<div >', $twig->render('unknown'));
+    }
+
+    public function testInvalidCallFailsLoudlyInDebugMode(): void
+    {
+        $twig = $this->twig(['defaults' => ['enabled' => true]], true);
+
+        try {
+            $twig->render('bad');
+            self::fail('Expected the invalid call to fail in debug mode.');
+        } catch (RuntimeError $error) {
+            // Twig wraps the exception thrown inside a function
+            self::assertInstanceOf(\InvalidArgumentException::class, $error->getPrevious());
+        }
+    }
+}

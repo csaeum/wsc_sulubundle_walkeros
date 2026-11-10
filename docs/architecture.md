@@ -29,6 +29,8 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
 | `Admin\WebspaceTaggingAdmin` | Tab „WalkerOS" in den Webspace-Einstellungen, Rechte pro Webspace |
 | `Controller\Admin\WebspaceTaggingController` | Admin-API zum Lesen und Speichern (`/admin/api/wsc/webspace-tagging`) |
 | `EventListener\TaggingCacheTagSubscriber` / `TaggingCacheInvalidator` | Tag `wsc-walkeros` an jeder Website-Antwort, Entwertung beim Speichern |
+| `Tagging\AttributeBuilder` | Reine Textlogik: baut `data-elb*`-Attribute, escaped für walkerOS-Syntax und HTML, lehnt ungültige Eingaben ab |
+| `Twig\WalkerOSExtension` | `wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`; leer bei „aus“, bei Fehlern im Debug eine Exception, live nur ein Log-Eintrag |
 | `Resources/js` | React-View des Tabs (drei Zustände je Schalter) |
 
 ## Rangfolge der Schalter

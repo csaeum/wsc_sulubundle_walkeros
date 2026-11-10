@@ -46,6 +46,11 @@ Konfiguration `config/packages/wsc_sulu_walkeros.yaml` anlegen (siehe README).
    ```
    Danach `npm install` und `npm run build` im Verzeichnis `assets/admin` bzw. wie im
    Projekt üblich.
+
+   **Stolperfalle:** npm legt eine `file:`-Abhängigkeit als **Kopie** nach `node_modules`
+   (kein Symlink). Ändert sich das Admin-JS des Bundles, muss die Kopie neu angelegt werden:
+   `rm -rf node_modules/sulu-wsc-walkeros-bundle && npm install && npm run build`. Sonst
+   zeigt der Admin die alte View. Danach im Browser hart neu laden (Strg+Shift+R).
 4. Im Sulu-Admin den Tab **Webspace-Einstellungen → WalkerOS** öffnen. Fehlt er, den
    Nutzer-Rollen die Berechtigung für den Webspace geben (Sicherheit → Rollen → Webspaces).
 
