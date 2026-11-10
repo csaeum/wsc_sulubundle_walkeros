@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of WSC Sulu WalkerOS Bundle.
+ *
+ * (c) Christian Säum <Christian.Saeum@Web-SEO-Consulting.eu> - Web-SEO-Consulting.eu
+ *
+ * This source file is subject to the GNU Affero General Public License v3
+ * that is bundled with this source code in the file LICENSE.
+ */
+
+namespace WSC\SuluWalkerOSBundle\Tests\Service;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Processor;
+use WSC\SuluWalkerOSBundle\DependencyInjection\Configuration;
+use WSC\SuluWalkerOSBundle\Service\TaggingSettings;
+
+/**
+ * @phpstan-import-type Config from TaggingSettings
+ */
+final class TaggingSettingsTest extends TestCase
+{
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function settings(array $input): TaggingSettings
+    {
+        /** @var Config $config */
+        $config = (new Processor())->processConfiguration(new Configuration(), [$input]);
+
+        return new TaggingSettings($config);
+    }
+
+    public function testTaggingIsOffByDefault(): void
+    {
+        $settings = $this->settings([]);
+
+        self::assertFalse($settings->isEnabled('example'));
+        self::assertFalse($settings->isEventEnabled('example', 'search'));
+    }
+
+    public function testDefaultEnablesAllEventsOfAllWebspaces(): void
+    {
+        $settings = $this->settings(['defaults' => ['enabled' => true]]);
+
+        foreach (Configuration::EVENTS as $event) {
+            self::assertTrue($settings->isEventEnabled('example', $event), $event);
+        }
+    }
+
+    public function testWebspaceOverridesDefault(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true],
+            'webspaces' => ['other' => ['enabled' => false]],
+        ]);
+
+        self::assertTrue($settings->isEnabled('example'));
+        self::assertFalse($settings->isEnabled('other'));
+        self::assertFalse($settings->isEventEnabled('other', 'search'));
+    }
+
+    public function testWebspaceCanSwitchOnWhileDefaultIsOff(): void
+    {
+        $settings = $this->settings(['webspaces' => ['example' => ['enabled' => true]]]);
+
+        self::assertTrue($settings->isEnabled('example'));
+        self::assertFalse($settings->isEnabled('other'));
+    }
+
+    public function testSingleEventCanBeSwitchedOff(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true],
+            'webspaces' => ['example' => ['events' => ['page_scroll' => false]]],
+        ]);
+
+        self::assertFalse($settings->isEventEnabled('example', 'page_scroll'));
+        self::assertTrue($settings->isEventEnabled('example', 'search'));
+        self::assertTrue($settings->isEventEnabled('other', 'page_scroll'));
+    }
+
+    public function testUnknownEventIsOff(): void
+    {
+        $settings = $this->settings(['defaults' => ['enabled' => true]]);
+
+        self::assertFalse($settings->isEventEnabled('example', 'unknown_event'));
+    }
+}

@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of WSC Sulu WalkerOS Bundle.
+ *
+ * (c) Christian Säum <Christian.Saeum@Web-SEO-Consulting.eu> - Web-SEO-Consulting.eu
+ *
+ * This source file is subject to the GNU Affero General Public License v3
+ * that is bundled with this source code in the file LICENSE.
+ */
+
+namespace WSC\SuluWalkerOSBundle\Service;
+
+use Sulu\Component\Webspace\Analyzer\RequestAnalyzerInterface;
+
+/**
+ * Einziger Einstiegspunkt für Twig-Funktionen und Listener: Wer Attribute ausgeben will,
+ * fragt zuerst hier, ob das für den aktuellen Webspace erlaubt ist.
+ *
+ * Außerhalb einer Website-Anfrage (kein Webspace, z. B. Admin oder Konsole) ist das
+ * Tagging immer aus.
+ */
+final class WebspaceTagging
+{
+    public function __construct(
+        private readonly TaggingSettings $settings,
+        private readonly RequestAnalyzerInterface $requestAnalyzer,
+    ) {
+    }
+
+    /**
+     * Ohne Event-Angabe wird nur der Hauptschalter des Webspaces geprüft.
+     */
+    public function isEnabled(?string $event = null): bool
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+        if (null === $webspace) {
+            return false;
+        }
+
+        return null === $event
+            ? $this->settings->isEnabled($webspace->getKey())
+            : $this->settings->isEventEnabled($webspace->getKey(), $event);
+    }
+}

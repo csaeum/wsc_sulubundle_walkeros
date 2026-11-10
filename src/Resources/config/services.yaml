@@ -1,0 +1,14 @@
+services:
+    _defaults:
+        autowire: false
+        autoconfigure: false
+        public: false
+
+    WSC\SuluWalkerOSBundle\Service\TaggingSettings:
+        arguments:
+            - '%wsc_sulu_walkeros.config%'
+
+    WSC\SuluWalkerOSBundle\Service\WebspaceTagging:
+        arguments:
+            - '@WSC\SuluWalkerOSBundle\Service\TaggingSettings'
+            - '@sulu_core.webspace.request_analyzer'
