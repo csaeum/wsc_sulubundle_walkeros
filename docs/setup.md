@@ -1,7 +1,7 @@
 # Setup: DDEV-Testprojekt
 
 Getestet wird in einem aktuellen Sulu im DDEV-Projekt `~/Entwicklungsumgebung/ddev/sulu-bundles/`
-(PHP 8.4, MariaDB 11.8, `sulu/sulu ~3.0.6`). Dort sind eingebunden:
+(PHP 8.4, nginx-fpm, MariaDB 11.8, `sulu/sulu ~3.0.11`, Symfony 7.4). Dort sind eingebunden:
 
 | Bundle | Rolle |
 |---|---|
@@ -29,7 +29,125 @@ ddev composer require wsc/sulu-walkeros-bundle:@dev
 ```
 
 Danach `config/bundles.php` prüfen (Eintrag `WSCSuluWalkerOSBundle`), Cache leeren und die
-Konfiguration `config/packages/wsc_sulu_walkeros.yaml` anlegen (siehe README).
+Konfiguration `config/packages/wsc_sulu_walkeros.yaml` anlegen (siehe README). Im Testprojekt:
+
+```yaml
+wsc_sulu_walkeros:
+    internal_hosts: [shop.example.com]
+    defaults:
+        enabled: false
+    default_rules: true
+    webspaces:
+        website:
+            enabled: true
+```
+
+## Testprojekt neu aufsetzen
+
+So wurde das Testprojekt am 2026-11-11 auf einem neuen Rechner angelegt. Die Projektdateien
+(`composer.json`, `config/`, `templates/`, `assets/`) liegen nur im DDEV, nicht im Repo.
+
+### 1. DDEV und Sulu-Skeleton
+
+```bash
+mkdir -p ~/Entwicklungsumgebung/ddev/sulu-bundles && cd ~/Entwicklungsumgebung/ddev/sulu-bundles
+ddev config --project-type=symfony --php-version=8.4 --database=mariadb:11.8 \
+  --project-name=sulu-bundles --docroot=public
+ddev start
+ddev composer create-project "sulu/skeleton:^3.0" --no-interaction
+```
+
+DDEV schreibt die Datenbank-Verbindung selbst in `.env.local`. Ohne `mkcert` läuft das Projekt nur
+über `http://`.
+
+### 2. Bundles nach `packages/`
+
+- dieses Bundle per `rsync` (siehe oben)
+- `wsc_sulubundle_orestbidacookieconsent` (Branch `main`) und das Tailwind-Theme
+  (`https://github.com/steeven-th/SuluTailwindThemeBundle.git`, Branch `feat/3.0.0`) jeweils in
+  ein leeres Verzeichnis klonen und per `rsync -a --delete --exclude=.git` nach
+  `packages/wsc_sulubundle_orestbidacookieconsent/` bzw. `packages/SuluTailwindThemeBundle/` spiegeln
+
+Alle drei als Path-Repository mit `symlink: true` eintragen (`repositories.wsc-walkeros`,
+`repositories.wsc-cookieconsent`, `repositories.tailwind-theme`) und gemeinsam einbinden:
+
+```bash
+ddev composer require --no-interaction itech-world/sulu-tailwind-theme-bundle:@dev \
+  wsc/sulu-orestbida-cookie-consent-bundle:@dev wsc/sulu-walkeros-bundle:@dev
+```
+
+### 3. Routen
+
+| Datei unter `config/routes/` | Inhalt |
+|---|---|
+| `wsc_walkeros.yaml` | Admin-API dieses Bundles (siehe README) |
+| `wsc_orestbida_cookie_consent.yaml` | Admin-API des Consent-Bundles, Präfix `/admin/api/wsc` |
+| `wsc_orestbida_cookie_consent_website.yaml` | Website-Route des Consent-Bundles, `type: portal` |
+| `itech_world_sulu_tailwind_theme.yaml` | `@ItechWorldSuluTailwindThemeBundle/src/Controller/`, `type: attribute` |
+
+### 4. Datenbank (nur nach Bestätigung)
+
+```bash
+ddev exec php bin/adminconsole sulu:build dev --no-interaction   # Schema + Benutzer admin/admin
+ddev exec php bin/adminconsole doctrine:migrations:migrate --no-interaction
+ddev exec php bin/adminconsole wsc:cookie-consent:import-defaults
+ddev exec php bin/adminconsole assets:install public
+```
+
+`sulu:build dev` legt das Schema aus den Entities an, also auch die Tabellen der Bundles. Die
+Tabellen-Migrationen der WSC-Bundles überspringen sich dann per `skipIf`; die Migration mit den
+Consent-Kategorien fügt die fehlenden Daten ein. Prüfen mit `doctrine:schema:validate`.
+
+### 5. Frontend (Tailwind 4, Encore)
+
+Das Flex-Rezept des Themes trägt `package.json` und `assets/controllers.json` ein. Von Hand:
+
+- `assets/styles/app.css`: `@import "tailwindcss";`, die beiden Theme-Imports und
+  `@source` auf die Theme-Templates und `../../templates` (siehe README des Themes)
+- `postcss.config.js` mit `@tailwindcss/postcss`
+- `webpack.config.js`: `.enablePostCssLoader()` und `config.resolve.symlinks = false`
+- `npm install --save-dev @tailwindcss/postcss postcss postcss-loader @symfony/stimulus-bridge`
+
+**Stolperfalle:** Ohne `@symfony/stimulus-bridge` bricht `npm run build` mit „dependency not
+found" in `assets/stimulus_bootstrap.js` ab. Flex installiert das Paket nicht mehr selbst.
+
+Admin-JS: zusätzlich zu diesem Bundle (siehe unten) auch
+`sulu-itech-world-sulu-tailwind-theme-bundle` (`…/sulu-tailwind-theme-bundle/public/js`) und
+`sulu-wsc-orestbida-cookie-consent-bundle` (`…/src/Resources/js`) eintragen und importieren.
+
+### 6. Basis-Template und Theme
+
+`templates/base.html.twig` ist eine Kopie der `base.html.twig` des Themes, ergänzt um
+`{{ wsc_elb_globals({template: template|default(null), page: uuid|default(null)}) }}` im
+`<body>` und `{{ wsc_cookie_consent() }}` vor `</body>`. Danach:
+
+```bash
+ddev exec php bin/adminconsole iw-sulu:theme:install corporate --webspace=website
+ddev exec php bin/websiteconsole cache:clear
+```
+
+## Zugriff von einem anderen Rechner im LAN
+
+DDEV bindet den Router standardmässig nur an `127.0.0.1`. Freigabe für das LAN (global, gilt für
+alle DDEV-Projekte):
+
+```bash
+ddev config global --router-bind-all-interfaces=true
+ddev restart
+```
+
+`bind_all_interfaces` im Projekt bleibt **aus**, sonst ist auch die Datenbank im LAN erreichbar.
+
+Dazu kommen zwei Schritte ausserhalb von DDEV:
+
+1. **Firewall** des DDEV-Rechners (NixOS) für Port 80/443 öffnen, in
+   `/etc/nixos/configuration.nix`: `networking.firewall.allowedTCPPorts = [ 80 443 ];`, danach
+   `sudo nixos-rebuild switch`.
+2. **Hosts-Eintrag** auf dem anderen Rechner, weil `*.ddev.site` immer auf `127.0.0.1` zeigt:
+   `<LAN-IP des DDEV-Rechners>  sulu-bundles.ddev.site` (Linux `/etc/hosts`, Windows
+   `C:\Windows\System32\drivers\etc\hosts`).
+
+Mit LAN-Zugriff das Admin-Passwort `admin` ändern.
 
 ## Admin-Schalter einbinden
 
