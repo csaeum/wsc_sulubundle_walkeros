@@ -16,7 +16,7 @@
 - `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide Skripte lädt der Consent-Glue nach `walker.js`, das Bundle lädt kein Skript.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **Sulu-HTTP-Cache in Nicht-Dev-Umgebung prüfen** (offen in #7): DDEV mit `APP_ENV=prod`, zweiter Aufruf liefert dasselbe ausgezeichnete HTML, Einstellung im Admin ändern invalidiert den Cache.
+1. **Release mit der Cache-Korrektur** (`fix/cache-tag-priority`): Der HTTP-Cache-Test in `prod` hat gezeigt, dass das Cache-Tag zu spät gesetzt wurde und Speichern im Admin den Cache nicht entwertet hat. Nach dem Merge Release-Tag setzen; in der Release-Beschreibung vermerken, dass der HTTP-Cache nach dem Update einmal geleert werden muss (bestehende Einträge tragen das Tag noch nicht).
 2. **#6 Besucher-Kennung an Sylius übergeben:** Entscheidung nötig (Cookie, Parameter beim Wechsel zur Shop-Domain oder über das Headless-Bundle), mit `wsc_sulubundle_syliusheadless` abstimmen.
 3. Wenn `consentanalytics` #47 geliefert ist: #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
 4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
@@ -35,6 +35,7 @@
 - Git spricht Forgejo per SSH über den Bitwarden-SSH-Agent an (Einrichtung siehe „Einrichtung auf einem neuen PC“). Ist Bitwarden Desktop gesperrt oder geschlossen, scheitern `git fetch`/`push` mit „Permission denied (publickey)“. Der SSH-Port von Forgejo ist nur im LAN erreichbar, ausser Haus nur per VPN.
 - Im DDEV nach Änderung der Bundle-Konfiguration `bin/websiteconsole cache:clear` ausführen, `bin/console cache:clear` allein reicht nicht (sonst zeigt die Website den alten Stand).
 - Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`. Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag.
+- HTTP-Cache prüfen geht nur ausserhalb von `dev` (`APP_ENV=prod` in `.env.local` des DDEV-Projekts). In `prod` fehlt `X-Symfony-Cache`; ein Treffer zeigt sich an `Age` > 0. Der Speicher liegt unter `var/share/prod/http_cache`, die Tags eines Eintrags stehen dort im Klartext.
 - Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines `eval($_GET[...])` nicht (`system($_GET[...])` schon).
 - Der `sicherheit`-Job braucht auf dem Runner bis zu 10 Minuten (Trivy-Datenbank), `php` rund 2 Minuten.
 - Forgejo-MCP: `merge_pull_request` braucht den Parameter `style`. Den Standard-Branch umstellen darf die KI nicht (Berechtigung), das macht Christian.

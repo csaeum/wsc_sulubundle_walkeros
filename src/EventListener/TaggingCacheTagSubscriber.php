@@ -25,9 +25,15 @@ use WSC\SuluWalkerOSBundle\Cache\TaggingCache;
  *
  * Auch Seiten ohne Attribute brauchen das Tag: Wird das Tagging eingeschaltet, müssen sie
  * aus dem Cache fallen, obwohl sie bisher kein data-elb enthielten.
+ *
+ * Das Tag muss vor dem TagListener von FOSHttpCache (Priorität 0) gesetzt werden, der den
+ * Tag-Header schreibt; danach hinzugefügte Tags landen nie im Cache. Gleiche Priorität wie
+ * Sulus eigene Tagger (z. B. WebspaceTagSubscriber).
  */
 final class TaggingCacheTagSubscriber implements EventSubscriberInterface
 {
+    public const PRIORITY = 2048;
+
     /**
      * @param SymfonyResponseTagger|null $responseTagger null ohne FOSHttpCacheBundle (z. B. Dev-Umgebung)
      */
@@ -39,7 +45,7 @@ final class TaggingCacheTagSubscriber implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
-        return [KernelEvents::RESPONSE => 'addTag'];
+        return [KernelEvents::RESPONSE => ['addTag', self::PRIORITY]];
     }
 
     public function addTag(ResponseEvent $event): void
