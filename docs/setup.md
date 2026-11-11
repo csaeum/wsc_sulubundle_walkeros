@@ -31,6 +31,29 @@ ddev composer require wsc/sulu-walkeros-bundle:@dev
 Danach `config/bundles.php` prüfen (Eintrag `WSCSuluWalkerOSBundle`), Cache leeren und die
 Konfiguration `config/packages/wsc_sulu_walkeros.yaml` anlegen (siehe README).
 
+## Admin-Schalter einbinden
+
+1. **Routen** in `config/routes/sulu_admin.yaml` (siehe README, Abschnitt „Einbindung").
+2. **Migration** (legt `wsc_walkeros_webspace_settings` an), nur nach Bestätigung ausführen:
+   `ddev exec bin/console doctrine:migrations:migrate`
+3. **Admin-JS:** In `assets/admin/package.json` die Abhängigkeit ergänzen und in
+   `assets/admin/app.js` importieren:
+   ```json
+   "sulu-wsc-walkeros-bundle": "file:../../vendor/wsc/sulu-walkeros-bundle/src/Resources/js"
+   ```
+   ```js
+   import 'sulu-wsc-walkeros-bundle';
+   ```
+   Danach `npm install` und `npm run build` im Verzeichnis `assets/admin` bzw. wie im
+   Projekt üblich.
+
+   **Stolperfalle:** npm legt eine `file:`-Abhängigkeit als **Kopie** nach `node_modules`
+   (kein Symlink). Ändert sich das Admin-JS des Bundles, muss die Kopie neu angelegt werden:
+   `rm -rf node_modules/sulu-wsc-walkeros-bundle && npm install && npm run build`. Sonst
+   zeigt der Admin die alte View. Danach im Browser hart neu laden (Strg+Shift+R).
+4. Im Sulu-Admin den Tab **Webspace-Einstellungen → WalkerOS** öffnen. Fehlt er, den
+   Nutzer-Rollen die Berechtigung für den Webspace geben (Sicherheit → Rollen → Webspaces).
+
 ## Prüfungen wie in der CI
 
 ```bash

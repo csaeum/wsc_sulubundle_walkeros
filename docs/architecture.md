@@ -15,23 +15,60 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
   dem Projekt.
 - **Standardmäßig aus.** Ohne ausdrückliche Konfiguration ändert das Bundle das HTML nicht.
 
-## Bausteine (Stand Phase 1)
+## Bausteine
 
 | Klasse | Aufgabe |
 |---|---|
 | `WSCSuluWalkerOSBundle` | Bundle-Klasse |
-| `DependencyInjection\Configuration` | Konfigurationsbaum (`defaults`, `webspaces`, sieben Events) |
-| `DependencyInjection\WSCSuluWalkerOSExtension` | Lädt Konfiguration und Services, Alias `wsc_sulu_walkeros` |
-| `Service\TaggingSettings` | Reine Logik: Tagging/Event für einen Webspace-Key an oder aus |
+| `DependencyInjection\Configuration` | Konfigurationsbaum (`defaults`, `webspaces`, Events in den Gruppen `content` und `shop`) |
+| `DependencyInjection\WSCSuluWalkerOSExtension` | Lädt Konfiguration und Services, meldet die Migrationen an, Alias `wsc_sulu_walkeros` |
+| `Service\TaggingSettings` | Reine Logik: Tagging/Event für einen Webspace-Key an oder aus (Rangfolge siehe unten) |
 | `Service\WebspaceTagging` | Fragt den Webspace der aktuellen Anfrage ab (Sulu-`RequestAnalyzer`). **Einziger Einstiegspunkt** für Twig-Funktionen und Listener |
+| `Service\DoctrineTaggingOverrides` | Liest die Admin-Werte, einmal pro Anfrage. Fehlt die Tabelle, gilt die Konfiguration |
+| `Entity\WebspaceTaggingSettings` | Ein Datensatz pro Webspace (Tabelle `wsc_walkeros_webspace_settings`) |
+| `Admin\WebspaceTaggingAdmin` | Tab „WalkerOS" in den Webspace-Einstellungen, Rechte pro Webspace |
+| `Controller\Admin\WebspaceTaggingController` | Admin-API zum Lesen und Speichern (`/admin/api/wsc/webspace-tagging`) |
+| `EventListener\TaggingCacheTagSubscriber` / `TaggingCacheInvalidator` | Tag `wsc-walkeros` an jeder Website-Antwort, Entwertung beim Speichern |
+| `Tagging\AttributeBuilder` | Reine Textlogik: baut `data-elb*`-Attribute, escaped für walkerOS-Syntax und HTML, lehnt ungültige Eingaben ab |
+| `Tagging\LinkTagger` | Reine HTML-Logik: zeichnet Links auf Sulu-Medien (`file`), fremde Hosts (`link`) und `mailto:`/`tel:` (`contact`) aus. Parser: `Dom\HTMLDocument` (PHP 8.4). Links mit eigenem `data-elb*` bleiben unberührt; ohne Treffer kommt der Text unverändert zurück |
+| `Tagging\ElementTagger` | Zeichnet Elemente per CSS-Regel aus (eingebaut: Akkordeon, Suche; dazu Regeln aus der Konfiguration, Standardregeln in `DefaultRules` für das Tailwind-Theme). Mehrere Regeln am selben Element werden zu einer Aktionsliste zusammengelegt |
+| `EventListener\HtmlTaggingListener` | Parst die Antwort einmal und wendet `LinkTagger` und `ElementTagger` an auf HTML-Antworten der Website (Priorität -64, vor dem Sulu-HTTP-Cache). Bei „aus“ oder Fehlern bleibt die Antwort unverändert |
+| `Twig\WalkerOSExtension` | `wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`; leer bei „aus“, bei Fehlern im Debug eine Exception, live nur ein Log-Eintrag |
+| `Resources/js` | React-View des Tabs (drei Zustände je Schalter) |
 
-## Entscheidung: Schalter in der Bundle-Konfiguration
+## Rangfolge der Schalter
 
-Die Schalter pro Webspace stehen in der YAML-Konfiguration, nicht im Sulu-Admin.
+Je Wert gilt: **Admin** (Datenbank) vor **Webspace-Eintrag der Konfiguration** vor
+**Standard der Konfiguration** (ohne Eintrag: aus). Im Admin hat jeder Schalter drei
+Zustände: *Standard* (erben), *An*, *Aus*. Ist das Tagging eines Webspaces aus, ist auch
+jedes Event aus.
 
-- **Warum:** Kein Datenmodell und keine Migration nötig; der Stand ist versioniert und
-  reproduzierbar im Projekt-Repository. Das Tagging ist eine Entwickler-Entscheidung
-  (Theme und Stack müssen dazu passen), keine Redakteurs-Aufgabe.
-- **Preis:** Eine Änderung braucht ein Deployment. Falls Redakteure den Schalter selbst
-  setzen sollen, kann später ein Admin-Tab dazukommen. Die Lese-Schnittstelle
-  (`TaggingSettings`) bliebe dabei gleich.
+## Entscheidung: Schalter im Sulu-Admin, YAML als Standard
+
+Die Schalter pro Webspace stehen im Sulu-Admin (Tab „WalkerOS"); die YAML-Konfiguration
+liefert die Standardwerte.
+
+- **Warum:** Redakteure können das Tagging pro Webspace schnell aus- und einschalten,
+  ohne Deployment. Das passt zu `wsc_sulubundle_consentanalytics` und dem Consent-Bundle.
+- **Warum ein eigenes React-Modul:** Sulus eingebaute Formular-View übergibt bei einem
+  Webspace-Tab die Webspace-ID nicht als `id`. Ein Singleton-Formular pro Webspace ließe
+  sich damit nur über Umwege bauen. Das Consent-Bundle löst es mit einer eigenen View;
+  hier dasselbe Muster, damit beide Bundles gleich funktionieren.
+- **Warum ein Cache-Tag an jeder Seite:** Sulu liefert Seiten gecacht aus. Damit ein
+  Umschalten sofort wirkt, tragen alle Website-Antworten das Tag `wsc-walkeros`, das
+  beim Speichern entwertet wird. Auch Seiten ohne Attribute brauchen es, sonst blieben sie
+  nach dem Einschalten ohne `data-elb` im Cache. Ohne aktiven HttpCache (Dev) passiert nichts.
+- **Fehlertoleranz:** Fehlt die Tabelle (Migration nicht ausgeführt), gilt die Konfiguration,
+  die Website bricht nicht.
+
+## Entscheidung: Neuserialisierung der Seite im Listener
+
+Der Listener erkennt Links mit einem echten HTML5-Parser statt mit regulären Ausdrücken.
+Der Preis: Wurde mindestens ein Link ausgezeichnet, wird die **ganze Seite** neu
+serialisiert. Geprüft an der Startseite im DDEV (Tagging an gegen aus): Inhalt und
+Struktur sind identisch. Abweichungen gibt es nur bei Leerraum und Zeilenumbrüchen, und
+Attribute ohne Wert werden als `attr=""` ausgegeben (`<x data-a>` wird zu `<x data-a="">`),
+was im HTML gleichbedeutend ist. Wurde nichts ausgezeichnet, bleibt die Antwort
+byte-genau gleich. Die Antwortzeit war auf der Testseite nicht messbar anders (37 ms mit,
+39 ms ohne). Wer byte-genaue Ausgabe braucht, schaltet `file_download`, `link_outbound` und
+`contact_click` ab; der Listener arbeitet dann nicht.

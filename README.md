@@ -5,8 +5,8 @@ diese Attribute im Browser und erzeugt daraus Content-Events, **ohne eigenes Jav
 Theme**. Von dort gehen die Events über den walkerOS-Stack an GA4, Matomo, Meta, Pinterest
 und weitere Ziele.
 
-- **Twig-Funktionen** für Theme-Entwickler (geplant, #3): fertige, korrekt escapte Attribute
-- **Response-Listener** (geplant, #4): Downloads und externe Links werden automatisch ausgezeichnet
+- **Twig-Funktionen** für Theme-Entwickler (`wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`): fertige, korrekt escapte Attribute, siehe [docs/theme.md](docs/theme.md)
+- **Response-Listener**: Downloads, externe Links, `mailto:`/`tel:`, Akkordeons, Suche und per CSS-Regel beliebige weitere Elemente werden im fertigen HTML ausgezeichnet, **ohne Template-Änderung**
 - **Schalter pro Webspace**: Tagging ist standardmäßig **aus**, jedes Event ist einzeln abschaltbar
 
 Das Bundle lädt **kein** Skript und fragt **keine** Einwilligung ab. Dafür ist ein Consent
@@ -14,8 +14,8 @@ Manager nötig, der `walker.js` erst nach Zustimmung lädt, z. B.
 [`wsc/sulu-orestbida-cookie-consent-bundle`](https://git.domain.xx/Sulu-Bundles/wsc_sulubundle_orestbidacookieconsent).
 Ohne Einwilligung sind die Attribute wirkungslos.
 
-> **Stand:** Grundgerüst (Phase 1). Der Schalter pro Webspace ist fertig, Twig-Funktionen
-> und Listener folgen in den nächsten Phasen. Roadmap: Issue #1 im Forgejo-Repository.
+> **Stand:** Grundgerüst (Phase 1). Der Schalter pro Webspace (Konfiguration und Sulu-Admin)
+> und die Twig-Funktionen und der Listener für Links sind fertig, die übrigen Events folgen in den nächsten Phasen (Stand je Event: [docs/events.md](docs/events.md)). Roadmap: Issue #1 im Forgejo-Repository.
 
 ---
 
@@ -44,16 +44,43 @@ return [
 ];
 ```
 
-## Konfiguration
+## Einbindung
+
+Admin-API-Routen einbinden (`config/routes/sulu_admin.yaml`):
+
+```yaml
+wsc_walkeros_admin_api:
+    resource: "@WSCSuluWalkerOSBundle/Resources/config/routing_admin_api.yaml"
+    prefix: /admin/api/wsc
+```
+
+Die Tabelle für die Admin-Schalter legt die Migration an: `bin/console doctrine:migrations:migrate`.
+Das Admin-JS wird wie bei anderen Sulu-Bundles eingebunden, Schritte in [docs/setup.md](docs/setup.md).
+
+## Schalter pro Webspace
+
+Im Sulu-Admin unter **Webspace-Einstellungen → WalkerOS** lässt sich das Tagging je Webspace
+ein- und ausschalten, jedes Event einzeln. *Standard* übernimmt den Wert aus der Konfiguration.
+Die Rechte werden pro Webspace vergeben (`wsc.walkeros.webspaces.<key>`).
+
+## Konfiguration (Standardwerte)
 
 `config/packages/wsc_sulu_walkeros.yaml`:
 
 ```yaml
 wsc_sulu_walkeros:
+    internal_hosts: [shop.example.com]
     defaults:
         enabled: false          # Standard: aus
         events:                 # alle Events sind an, sobald das Tagging an ist
             page_scroll: true
+    default_rules: true         # fertige Regeln für das Tailwind-Theme
+    rules:                      # eigene Regeln: Element per CSS-Selektor auszeichnen
+        - event: cta_click      # gehört zu diesem Schalter
+          selector: 'a.my-button'
+          entity: cta
+          action: click
+          data: { name: '@text' }   # fester Text, @text, @text:<css> oder @attr:<name>
     webspaces:
         example:                # Webspace-Key
             enabled: true       # nur dieser Webspace wird ausgezeichnet
@@ -61,11 +88,22 @@ wsc_sulu_walkeros:
                 video: false    # einzelnes Event abschalten
 ```
 
-Ein nicht gesetzter Wert erbt den Standard. Ist das Tagging eines Webspaces aus, ist auch
+`internal_hosts` (Liste) nennt eigene Hosts neben dem aktuellen, z. B. eine Shop-Domain
+(Platzhalter `shop.example.com`); Links dorthin gelten nicht als externe Links.
+
+Ein nicht gesetzter Wert erbt den Standard. Werte aus dem Admin haben Vorrang vor der Konfiguration. Ist das Tagging eines Webspaces aus, ist auch
 jedes seiner Events aus. Außerhalb einer Website-Anfrage (Admin, Konsole) ist es immer aus.
 
-Events: `search`, `form_submit`, `file_download`, `link_outbound`, `video`, `page_scroll`,
-`teaser_click`. Die walkerOS-Eventnamen und Felder stehen in `docs/events.md` (ab Phase 2).
+Events in zwei Gruppen (im Admin getrennt dargestellt):
+
+- **Inhalts-Events:** `search`, `form_submit`, `newsletter_signup`, `file_download`,
+  `link_outbound`, `contact_click`, `cta_click`, `teaser_click`, `teaser_impression`, `video`,
+  `page_scroll`, `engagement`, `accordion_toggle`, `share_click`
+- **Shop-Events** (für `wsc_sulubundle_syliusheadless`): `product_view`, `list_view`,
+  `product_click`, `cart_add`, `cart_remove`, `cart_view`, `checkout_begin`, `order_complete`
+
+Die walkerOS-Eventnamen, Felder und der Umsetzungsstand stehen in [docs/events.md](docs/events.md);
+die Schalter sind vorab angelegt.
 
 ## Versionen
 

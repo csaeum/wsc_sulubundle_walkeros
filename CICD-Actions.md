@@ -104,9 +104,7 @@ gemeinsam nachziehen. Neue Versionen müssen mindestens zwei Wochen alt sein.
 
 - `.github/workflows/release.yml` läuft **nur bei Tags `v*`**, nicht bei jedem Push — das
   schont die Actions-Minuten.
-- **CodeQL für JavaScript** nur, solange das Bundle JavaScript ausliefert (geplant: ein
-  kleines Skript für Video-Events, das nur `elb()` aufruft, siehe #5). Ohne JS-Datei entfällt
-  der Job. PHP wird von CodeQL nicht unterstützt und ist durch Stufe 1 abgedeckt.
+- **CodeQL für JavaScript** (`javascript-typescript`) analysiert das Video-Skript `src/Resources/public/walkeros-video.js`, das nur `elb()` aufruft (#5). PHP wird von CodeQL nicht unterstützt und ist durch Stufe 1 abgedeckt.
 - CodeQL ist nur bei öffentlichen Repos kostenlos. Solange das Repo privat ist, wird der
   Job **übersprungen**, nicht rot.
 - Externe Actions nur per Commit-SHA (Version als Kommentar), nie `@main`/`@latest` —

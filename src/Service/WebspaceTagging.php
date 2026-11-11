@@ -44,4 +44,14 @@ final class WebspaceTagging
             ? $this->settings->isEnabled($webspace->getKey())
             : $this->settings->isEventEnabled($webspace->getKey(), $event);
     }
+
+    public function currentWebspaceKey(): ?string
+    {
+        return $this->requestAnalyzer->getWebspace()?->getKey();
+    }
+
+    public function currentLocale(): ?string
+    {
+        return $this->requestAnalyzer->getCurrentLocalization()?->getLocale();
+    }
 }

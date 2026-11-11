@@ -16,8 +16,9 @@ namespace WSC\SuluWalkerOSBundle\Service;
 /**
  * Beantwortet, ob das Tagging für einen Webspace und ein Event eingeschaltet ist.
  *
- * Ein Webspace-Wert überschreibt den Standard, ein nicht gesetzter Wert (null)
- * erbt ihn. Ist das Tagging eines Webspaces aus, ist auch jedes Event aus.
+ * Rangfolge je Wert: Admin (Datenbank), danach Webspace-Eintrag der Konfiguration, danach
+ * Standard der Konfiguration. Ein nicht gesetzter Wert (null) erbt vom nächsten. Ist das
+ * Tagging eines Webspaces aus, ist auch jedes Event aus.
  *
  * @phpstan-type EventMap array<string, bool|null>
  * @phpstan-type Config array{
@@ -30,13 +31,17 @@ final class TaggingSettings
     /**
      * @param Config $config
      */
-    public function __construct(private readonly array $config)
-    {
+    public function __construct(
+        private readonly array $config,
+        private readonly ?TaggingOverrideProviderInterface $overrides = null,
+    ) {
     }
 
     public function isEnabled(string $webspaceKey): bool
     {
-        return $this->config['webspaces'][$webspaceKey]['enabled'] ?? $this->config['defaults']['enabled'];
+        return $this->overrides?->find($webspaceKey)['enabled']
+            ?? $this->config['webspaces'][$webspaceKey]['enabled']
+            ?? $this->config['defaults']['enabled'];
     }
 
     public function isEventEnabled(string $webspaceKey, string $event): bool
@@ -45,7 +50,8 @@ final class TaggingSettings
             return false;
         }
 
-        return $this->config['webspaces'][$webspaceKey]['events'][$event]
+        return $this->overrides?->find($webspaceKey)['events'][$event]
+            ?? $this->config['webspaces'][$webspaceKey]['events'][$event]
             ?? $this->config['defaults']['events'][$event]
             ?? false;
     }

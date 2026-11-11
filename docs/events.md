@@ -1,0 +1,106 @@
+# Event-Katalog
+
+Einzige Quelle für Event-Namen und Felder dieses Bundles. Schema von walkerOS:
+**Entität + Aktion** (`page view`, `file download`, …). Namen und Felder werden mit den
+Mappings im Stack `Docker-Stacks/analytics-walkeros` (`flow.json`, `web/flow.web.json`)
+abgestimmt; **Stand heute** mappt der Stack nur `page view` nach Matomo und ignoriert alles
+andere. Abweichungen werden dort als eigenes Issue erfasst, nicht hier gelöst.
+
+Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „WalkerOS“.
+*Status*: ✅ Attribute werden ausgegeben, ⏳ geplant (Issue), 🔒 wartet auf das Headless-Bundle.
+
+## Automatisch durch walker.js
+
+| Event | Auslöser | Status |
+|---|---|---|
+| `page view` | jeder Seitenaufruf, mit `globals` | ✅ (`walker.js`, kein Schalter) |
+
+## Inhalts-Events
+
+| Schalter | Event | Auslöser | Felder | Weg | Status |
+|---|---|---|---|---|---|
+| `search` | `search view` | Suchfeld mit ausgefülltem Wert beim Laden (Auszeichnung am Formular) | `term` (`hits` nur per Twig) | Listener | ✅ #5 |
+| `form_submit` | `form submit` | Bestätigungsbox nach erfolgreichem Absenden sichtbar (`load`) | keine (**keine** Feldinhalte) | Regel | ✅ #5 |
+| `newsletter_signup` | `newsletter signup` | Bestätigung nach Anmeldung | frei per Regel | Regel (Projekt) | ✅ #10 (Regel im Projekt) |
+| `file_download` | `file download` | Klick auf Sulu-Medium | `name`, `type`, `id` | Listener | ✅ #4 |
+| `link_outbound` | `link outbound` | Klick auf fremde Domain | `host` (ohne Pfad und Query) | Listener | ✅ #4 |
+| `contact_click` | `contact click` | Klick auf `mailto:` oder `tel:` | `kind` (`mail` / `tel`), **ohne** Adresse oder Nummer | Listener | ✅ #4 |
+| `cta_click` | `cta click` | Klick auf Button / CTA | `name` | Regel | ✅ #10 |
+| `teaser_click` | `teaser click` | Klick auf Teaser | `name` | Regel | ✅ #10 |
+| `teaser_impression` | `teaser visible` | Teaser im Sichtbereich | `name` | Regel | ✅ #10 |
+| `video` | `video start` / `progress` / `complete` | Abspielen, 25/50/75 %, Ende | `provider` (`youtube`/`vimeo`/`file`), `id`, bei `progress` `percent` | Listener + Skript | ✅ #5 |
+| `page_scroll` | `page scroll_25` / `scroll_50` / `scroll_75` / `scroll_100` | Seite zu 25/50/75/100 % gescrollt (am `<body>`, einmal je Stufe) | Stufe im Aktionsnamen | Listener | ✅ #5 |
+| `engagement` | `page engaged_15` / `engaged_30` / `engaged_60` | 15/30/60 Sekunden nach dem Laden (`wait`) | Stufe im Aktionsnamen | Listener | ✅ #10 |
+| `accordion_toggle` | `accordion toggle` | Klick auf `<summary>` | `name` | Listener | ✅ #10 |
+| `share_click` | `share click` | Klick auf Teilen-Button | keine | Regel | ✅ #10 |
+
+## Shop-Events (Sylius-Headless)
+
+| Schalter | Event | Auslöser | Felder | Status |
+|---|---|---|---|---|
+| `product_view` | `product view` | Produktseite beim Laden | `id`, `name`, `price`, `category` | 🔒 #9 |
+| `list_view` | `list view` | Kategorie-/Listenseite beim Laden | `name` | 🔒 #9 |
+| `product_click` | `product click` | Klick auf Produkt in Liste | wie `product view` | 🔒 #9 |
+| `cart_add` | `product add` | „In den Warenkorb“ | wie `product view`, `quantity` | 🔒 #9 |
+| `cart_remove` | `product remove` | Position entfernt | wie `product view`, `quantity` | 🔒 #9 |
+| `cart_view` | `cart view` | Warenkorbseite | `value`, `currency` | 🔒 #9 |
+| `checkout_begin` | `cart checkout` | „Zur Kasse“ | `value`, `currency` | 🔒 #9 |
+| `order_complete` | `order complete` | Rückkehr-Seite nach dem Checkout, **einmal pro Bestellung** | `id`, `value`, `currency`, je Position `product` | 🔒 #9 |
+
+## Regeln statt Template-Änderungen
+
+Listener und Regeln zeichnen das fertige HTML aus, **die Templates des Projekts und des
+Themes bleiben unverändert**. Eingebaut sind Links, `<details><summary>` und Suchfelder.
+Für das Tailwind-Theme liefert das Bundle fertige Regeln mit (`default_rules`, Klassen
+`iw-article-card`, `iw-button--*`, `iw-share`, `iw-form-success`). Eigene Regeln stehen in
+der Konfiguration (Beispiel in der `README.md`). Elemente mit eigenem `data-elb*`-Attribut
+werden nie überschrieben; so kann ein Template gezielt abweichen.
+
+Beispiel für `newsletter_signup` (das Bundle kennt keine Newsletter-Vorlage, die Regel
+gehört deshalb ins Projekt):
+
+```yaml
+wsc_sulu_walkeros:
+    rules:
+        - { event: newsletter_signup, selector: '.my-newsletter-success', entity: newsletter, action: 'load:signup' }
+```
+
+`page_scroll` und `engagement` hängen am `<body>`; ein vorhandenes `data-elbaction` des
+Themes bleibt erhalten, die Aktionen werden angehängt. Ein Trigger kann keine Felder
+mitgeben, deshalb steckt die Stufe im Aktionsnamen. Das Mapping im Stack
+(`Docker-Stacks/analytics-walkeros` #10) muss diese Namen kennen.
+
+## Video-Skript
+
+walker.js kennt keine Video-Player. Der Listener markiert deshalb eingebettete Videos
+(YouTube, Vimeo, eigene Datei) mit `data-elb="video"` und `data-elb-video="provider:…;id:…"`
+und hängt an YouTube-Adressen `enablejsapi=1`. Die Events erzeugt das mitgelieferte Skript
+`walkeros-video.js`, das nur `elb()` aufruft und selbst nichts sendet. Es liegt nach
+`bin/console assets:install` unter `/bundles/wscsuluwalkeros/walkeros-video.js` und muss
+**nach `walker.js` und nach der Einwilligung** geladen werden. Das Laden übernimmt das
+Consent-Bundle (siehe #11), dieses Bundle lädt es nicht. Der YouTube- oder Vimeo-Frame
+erscheint ohnehin erst nach Zustimmung; das Skript wartet auf dessen Adresse.
+`id` ist bei `provider:file` der Dateiname ohne Endung, bei einer YouTube-Playlist die
+Listen-Kennung.
+
+## Regeln für Werte
+
+- Zahlen mit Punkt, ohne Tausendertrenner und Währungszeichen (`119.9`). Ein deutsches
+  `119,90` käme als Text an. Die Funktionen formatieren Zahlen selbst, unabhängig von der Locale.
+- `price` ist der Stückpreis, `value` der Umsatz einer Bestellung.
+- Keine personenbezogenen Daten in Attributen: keine Formularinhalte (auch nicht gekürzt
+  oder gehasht), keine E-Mail-Adressen, Telefonnummern oder Namen.
+- Eine Liste ist kein Einzelprodukt: Auf Listenseiten steht **kein** `load:view` je Produktkasten.
+
+## globals
+
+Setzt das Theme einmal im `<body>` (`wsc_elb_globals`), gilt für jedes Event der Seite:
+
+| Key | Quelle |
+|---|---|
+| `webspace` | automatisch (Webspace-Key) |
+| `language` | automatisch (Sprache der Anfrage) |
+| `template`, `page`, `pagetype`, `breadcrumb` | vom Theme übergeben |
+
+`pagetype` ist pro Seite genau einer (`product`, `category`, `cart`, …). Der Stack wertet ihn
+aus. `breadcrumb` darf eine Liste von Titeln sein, sie wird als `Start/Käse` geschrieben.

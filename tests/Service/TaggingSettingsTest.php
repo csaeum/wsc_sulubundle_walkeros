@@ -89,4 +89,19 @@ final class TaggingSettingsTest extends TestCase
 
         self::assertFalse($settings->isEventEnabled('example', 'unknown_event'));
     }
+
+    public function testEventsAreTheUniqueUnionOfAllGroups(): void
+    {
+        // Read via reflection so that the check is not decided at analysis time
+        $class = new \ReflectionClass(Configuration::class);
+        $groups = $class->getConstant('EVENT_GROUPS');
+        $events = $class->getConstant('EVENTS');
+
+        self::assertIsArray($groups);
+        self::assertIsArray($events);
+        self::assertSame(\array_merge(...\array_values($groups)), $events);
+        self::assertSame($events, \array_values(\array_unique($events)));
+        self::assertArrayHasKey('shop', $groups);
+        self::assertContains('product_view', $groups['shop']);
+    }
 }
