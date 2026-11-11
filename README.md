@@ -72,9 +72,13 @@ wsc_sulu_walkeros:
     internal_hosts: [shop.example.com]
     defaults:
         enabled: false          # Standard: aus
-        events:                 # alle Events sind an, sobald das Tagging an ist
+        events:                 # alle Events sind an, sobald das Tagging an ist (außer Opt-in "user_data")
             page_scroll: true
     default_rules: true         # fertige Regeln für das Tailwind-Theme
+    # webspaces:
+    #     website:
+    #         events:
+    #             user_data: true   # Opt-in: gehashte Formulardaten für Enhanced Conversions
     rules:                      # eigene Regeln: Element per CSS-Selektor auszeichnen
         - event: cta_click      # gehört zu diesem Schalter
           selector: 'a.my-button'

@@ -19,6 +19,7 @@
 - Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`.
 - Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag (`<body >`).
 - Der `sicherheit`-Job braucht bis zu 10 Minuten (Trivy-Datenbank).
+- Im DDEV nach Änderung der Bundle-Konfiguration auch `bin/websiteconsole cache:clear` ausführen (`bin/console` allein reicht nicht, die Website zeigt sonst den alten Stand).
 - Forgejo-MCP: `merge_pull_request` braucht den Parameter `style`; Standard-Branch umstellen darf die KI nicht (Berechtigung), das macht Christian.
 
 ## Streng beachten (prüft kein Test)

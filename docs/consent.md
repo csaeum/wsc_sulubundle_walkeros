@@ -53,6 +53,13 @@ passen. `event.consent` reist mit jedem Event, der Server prüft pro Event.
 `walker.js`. YouTube und Vimeo erscheinen ohnehin erst nach Zustimmung; das Skript wartet auf
 die Adresse des Frames.
 
+## Skript für Enhanced Conversions
+
+`walkeros-userdata.js` (unter `/bundles/wscsuluwalkeros/walkeros-userdata.js`) wird wie das
+Video-Skript **nach** `walker.js` geladen, aber nur, wenn `marketing` erteilt ist. Es ist nur
+aktiv, wenn der Webspace `user_data` eingeschaltet hat (Opt-in, siehe `events.md`), und prüft
+die Marketing-Einwilligung selbst über `window.wscConsent.has('marketing')` nochmals.
+
 ## Prüfen (Akzeptanz aus #11)
 
 - Ohne Einwilligung: im Netzwerk-Tab kein Request an die Collector-Domain.

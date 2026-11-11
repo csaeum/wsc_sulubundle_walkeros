@@ -48,6 +48,7 @@ final class Configuration implements ConfigurationInterface
             'engagement',
             'accordion_toggle',
             'share_click',
+            'user_data',
         ],
         'shop' => [
             'product_view',
@@ -60,6 +61,12 @@ final class Configuration implements ConfigurationInterface
             'order_complete',
         ],
     ];
+
+    /**
+     * Events, die auch bei eingeschaltetem Tagging aus bleiben, bis sie ausdrücklich eingeschaltet
+     * werden (Opt-in je Webspace). "user_data" hasht Angaben aus Formularen (Enhanced Conversions).
+     */
+    public const OPT_IN_EVENTS = ['user_data'];
 
     /**
      * Alle Events ohne Gruppierung, abgeleitet aus EVENT_GROUPS.
@@ -132,7 +139,11 @@ final class Configuration implements ConfigurationInterface
         $children = $node->children();
         foreach (self::EVENTS as $event) {
             $child = $children->booleanNode($event);
-            null === $default ? $child->defaultNull() : $child->defaultValue($default);
+            if (null === $default) {
+                $child->defaultNull();
+            } else {
+                $child->defaultValue($default && !\in_array($event, self::OPT_IN_EVENTS, true));
+            }
             $child->end();
         }
 

@@ -25,6 +25,7 @@
     "wsc.walkeros_event_engagement": "Durée de visite",
     "wsc.walkeros_event_accordion_toggle": "Accordéon et onglets",
     "wsc.walkeros_event_share_click": "Bouton de partage",
+    "wsc.walkeros_event_user_data": "Données de formulaire hachées (conversions améliorées, uniquement avec consentement marketing)",
     "wsc.walkeros_event_product_view": "Fiche produit consultée",
     "wsc.walkeros_event_list_view": "Liste de produits consultée",
     "wsc.walkeros_event_product_click": "Clic sur un produit de la liste",

@@ -25,6 +25,7 @@
     "wsc.walkeros_event_engagement": "Time on page",
     "wsc.walkeros_event_accordion_toggle": "Accordion and tabs",
     "wsc.walkeros_event_share_click": "Share button",
+    "wsc.walkeros_event_user_data": "Hashed form data (enhanced conversions, only with marketing consent)",
     "wsc.walkeros_event_product_view": "Product viewed",
     "wsc.walkeros_event_list_view": "Product list viewed",
     "wsc.walkeros_event_product_click": "Product click in list",
