@@ -10,10 +10,14 @@ Zwei Stufen, wie in den globalen Git-Regeln festgelegt:
 Der Mirror nach GitHub ist **kein CI-Job**, sondern ein Push-Mirror in den
 Forgejo-Repo-Einstellungen (Einrichtung siehe globale `git.md`). Codeberg wird nicht genutzt.
 
-> **Stand:** Noch nichts umgesetzt. Stufe 1 entsteht in Phase 1 (#2), der Release-Job und
-> Stufe 2 in Phase 6 (#7). Als Vorlage dient das Schwester-Bundle
-> `wsc_sulubundle_orestbidacookieconsent` (gleiche Werkzeuge, gleiche Versionen). Dessen
-> `ci.yml` wird übernommen und angepasst, nicht blind kopiert — maßgeblich ist die globale `git.md`.
+> **Stand (2026-11-11):** Stufe 1 ist umgesetzt und geprüft: lokal 1:1 mit `docker run`
+> nachgespielt, auf dem Forgejo-Runner grün, Gegenprobe auf einem Wegwerf-Branch bestanden
+> (alle sechs Gates rot, `build-release` übersprungen). Release `v2026-11-1` wurde gebaut
+> (Run grün, ZIP als Asset). Stufe 2 liegt als `release.yml` vor, ist aber noch nicht gelaufen
+> (wartet auf GitHub-Mirror). Der `sicherheit`-Job braucht auf dem Runner bis zu 10 Minuten
+> (Download der Trivy-Datenbank).
+> Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines
+> `eval($_GET[...])` nicht, `system($_GET[...])` dagegen schon.
 
 ---
 
