@@ -33,6 +33,7 @@ Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „Walke
 | `engagement` | `page engaged_15` / `engaged_30` / `engaged_60` | 15/30/60 Sekunden nach dem Laden (`wait`) | Stufe im Aktionsnamen | Listener | ✅ #10 |
 | `accordion_toggle` | `accordion toggle` | Klick auf `<summary>` | `name` | Listener | ✅ #10 |
 | `share_click` | `share click` | Klick auf Teilen-Button | keine | Regel | ✅ #10 |
+| `user_data` | `user data` | Erfolgsbox nach dem Absenden eines Formulars, nur mit Marketing-Einwilligung (**Opt-in, Standard aus**) | `email`, `phone_number` als SHA-256 | Listener + Skript | ✅ |
 
 ## Shop-Events (Sylius-Headless)
 
@@ -89,8 +90,32 @@ Listen-Kennung.
   `119,90` käme als Text an. Die Funktionen formatieren Zahlen selbst, unabhängig von der Locale.
 - `price` ist der Stückpreis, `value` der Umsatz einer Bestellung.
 - Keine personenbezogenen Daten in Attributen: keine Formularinhalte (auch nicht gekürzt
-  oder gehasht), keine E-Mail-Adressen, Telefonnummern oder Namen.
+  oder gehasht), keine E-Mail-Adressen, Telefonnummern oder Namen. **Einzige Ausnahme:**
+  das Opt-in-Event `user_data` (siehe unten), das nicht über Attribute läuft.
 - Eine Liste ist kein Einzelprodukt: Auf Listenseiten steht **kein** `load:view` je Produktkasten.
+
+## Enhanced Conversions (`user_data`)
+
+Für GA4 und Google Ads, die für den erweiterten Abgleich E-Mail oder Telefonnummer **gehasht**
+erwarten (Gegenstück zu `user_data` im Shopware-Plugin `wsc_swplugin_datalayerga4matomo`).
+
+- **Opt-in je Webspace, standardmäßig aus.** Einschalten: Admin-Tab „WalkerOS“ (Event
+  „Gehashte Formulardaten“) oder in der Konfiguration `webspaces.<key>.events.user_data: true`.
+  Das Tagging des Webspaces muss an sein.
+- Das Bundle setzt dann nur `data-wsc-userdata` am `<body>` (ohne Daten). Das Skript
+  `walkeros-userdata.js` wird vom Consent-Glue nach `walker.js` geladen und ist **nur bei
+  Marketing-Einwilligung** aktiv.
+- Beim Absenden eines Formulars werden `input[type=email]` und `input[type=tel]` gelesen,
+  normalisiert und mit SHA-256 gehasht. E-Mail: trimmen, Kleinbuchstaben. Telefon: nur mit
+  Ländervorwahl (`+49…` oder `0049…`), Ziffern, sonst verworfen. **Klartext wird nie gespeichert
+  oder gesendet**, nur der Hash liegt bis zu 10 Minuten im `sessionStorage`.
+- Auf der Folgeseite wird, sobald dort eine Erfolgsbox steht (Element mit `data-elb="form"` oder
+  `"newsletter"` und `load`-Aktion), `elb('user data', { email, phone_number })` gesendet und der
+  Hash gelöscht. Ohne Erfolgsbox, bei Widerruf oder nach Ablauf wird nichts gesendet.
+- Gehashte Daten bleiben **personenbezogen** (Pseudonymisierung). Der Webspace braucht dafür
+  eine passende Rechtsgrundlage und Datenschutzerklärung (keine Rechtsberatung).
+- Formulare ohne Seitenwechsel (AJAX) und der Sylius-Checkout sind nicht abgedeckt; der Shop
+  bekommt die Daten über das Headless-Bundle (#6, #9).
 
 ## globals
 

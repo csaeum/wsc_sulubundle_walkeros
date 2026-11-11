@@ -132,6 +132,29 @@ final class ElementTaggerTest extends TestCase
         self::assertStringContainsString('<body data-elbaction="scroll(25):scroll_25;scroll(50):scroll_50;scroll(75):scroll_75;scroll(100):scroll_100;wait(15000):engaged_15;wait(30000):engaged_30;wait(60000):engaged_60">', $html);
     }
 
+    public function testUserDataSwitchMarksTheBodyWithoutData(): void
+    {
+        $html = $this->tagged('<p>x</p>', ['user_data' => true]);
+
+        self::assertStringContainsString('<body data-wsc-userdata="">', $html);
+        self::assertStringNotContainsString('data-elb', $html);
+    }
+
+    public function testUserDataSwitchOffLeavesTheBodyAlone(): void
+    {
+        $html = $this->tagged('<p>x</p>', ['user_data' => false]);
+
+        self::assertStringNotContainsString('data-wsc-userdata', $html);
+    }
+
+    public function testUserDataSwitchKeepsAnExistingAttribute(): void
+    {
+        $document = HTMLDocument::createFromString('<body data-wsc-userdata="own"><p>x</p></body>', \LIBXML_NOERROR);
+
+        self::assertFalse((new ElementTagger(new AttributeBuilder()))->apply($document, ['user_data' => true], []));
+        self::assertStringContainsString('data-wsc-userdata="own"', $document->saveHtml());
+    }
+
     public function testBodyOnlyGetsTheEnabledGroup(): void
     {
         $html = $this->tagged('<p>x</p>', ['engagement' => true]);

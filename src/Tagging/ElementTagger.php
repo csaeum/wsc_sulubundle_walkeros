@@ -53,6 +53,13 @@ final class ElementTagger
         'engagement' => ['wait(15000):engaged_15', 'wait(30000):engaged_30', 'wait(60000):engaged_60'],
     ];
 
+    /**
+     * Opt-in: markiert das <body>, damit walkeros-userdata.js aktiv wird (Enhanced Conversions).
+     * Das Attribut enthält keine Daten, nur den Schalter.
+     */
+    private const USER_DATA_EVENT = 'user_data';
+    private const USER_DATA_ATTRIBUTE = 'data-wsc-userdata';
+
     public function __construct(private readonly AttributeBuilder $attributes)
     {
     }
@@ -70,6 +77,7 @@ final class ElementTagger
             'search',
             ...\array_keys(self::BODY_ACTIONS),
             'video',
+            self::USER_DATA_EVENT,
             self::BUILT_IN_ACCORDION['event'],
             ...\array_map(static fn (array $rule): string => $rule['event'], $rules),
         ]));
@@ -107,7 +115,25 @@ final class ElementTagger
         $body = $this->tagBody($document, $enabled);
         $video = ($enabled['video'] ?? false) && $this->tagVideos($document);
 
-        return \count($pending) > 0 || $body || $video;
+        $userData = ($enabled[self::USER_DATA_EVENT] ?? false) && $this->tagUserData($document);
+
+        return \count($pending) > 0 || $body || $video || $userData;
+    }
+
+    /**
+     * Setzt am <body> den Schalter für walkeros-userdata.js. Ohne <body> oder mit vorhandenem
+     * Attribut des Themes bleibt alles unverändert.
+     */
+    private function tagUserData(HTMLDocument $document): bool
+    {
+        $body = $document->body;
+        if (null === $body || $body->hasAttribute(self::USER_DATA_ATTRIBUTE)) {
+            return false;
+        }
+
+        $body->setAttribute(self::USER_DATA_ATTRIBUTE, '');
+
+        return true;
     }
 
     /**

@@ -193,8 +193,16 @@ Hauptentwicklers.
   Bei „aus" geben Twig-Funktionen und Listener nichts aus, das HTML ist identisch mit dem
   ohne Bundle.
 - **Datenschutz zuerst:** keine Formularinhalte (auch nicht gekürzt oder gehasht), keine
-  E-Mail-Adressen, keine Namen in Attributen; bei Links nur Ziel-Host ohne Pfad und Query;
-  Seiten mit personenbezogenen Query-Parametern (Double-Opt-in) werden nicht getaggt.
+  E-Mail-Adressen, keine Namen in Attributen; bei Links nur Ziel-Host ohne Pfad und Query.
+  Personenbezogene Query-Parameter (Double-Opt-in) werden **in den Zielsystemen** aus der URL
+  gefiltert (GA4, Matomo), nicht durch Auslassen der Attribute: `walker.js` sendet den
+  `page view` mit URL ohnehin.
+- **Ausnahme Enhanced Conversions (`user_data`):** Für GA4 und Google Ads kann je Webspace als
+  Opt-in (Standard aus) die gehashte E-Mail und Telefonnummer eines erfolgreich abgesendeten
+  Formulars gesendet werden, nur mit Marketing-Einwilligung, nie im Klartext und nie in
+  Attributen. Grund: Google verlangt diese Daten für den erweiterten Abgleich, das
+  Shopware-Plugin `wsc_swplugin_datalayerga4matomo` verfährt genauso, und zusammen mit dem
+  Headless-Bundle (Sylius) soll der Weg einheitlich sein.
 - **Vorhandene `data-elb`-Attribute werden nie überschrieben**, damit das Theme gezielt
   abweichen kann.
 - **HTML-Parser statt regulärer Ausdrücke** im Listener; er läuft nur für HTML-Antworten der

@@ -39,6 +39,9 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 | `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | offen |
 | `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | offen |
 | `share_click` | Seite mit Teilen-Buttons | Button klicken | `share click` | offen |
+| `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | offen (#47) |
+| `user_data` | wie oben | ohne Marketing-Einwilligung oder nach Widerruf absenden | kein `user data`, nichts im `sessionStorage` | offen (#47) |
+| `user_data` | wie oben, Schalter aus (Standard) | absenden | kein `data-wsc-userdata` am `<body>`, kein Event | ok (DDEV) |
 
 ## Schalter und Webspaces
 

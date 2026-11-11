@@ -47,8 +47,30 @@ final class TaggingSettingsTest extends TestCase
         $settings = $this->settings(['defaults' => ['enabled' => true]]);
 
         foreach (Configuration::EVENTS as $event) {
-            self::assertTrue($settings->isEventEnabled('example', $event), $event);
+            self::assertSame(
+                !\in_array($event, Configuration::OPT_IN_EVENTS, true),
+                $settings->isEventEnabled('example', $event),
+                $event,
+            );
         }
+    }
+
+    public function testOptInEventStaysOffUntilSwitchedOnForTheWebspace(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true],
+            'webspaces' => ['shop' => ['events' => ['user_data' => true]]],
+        ]);
+
+        self::assertFalse($settings->isEventEnabled('example', 'user_data'));
+        self::assertTrue($settings->isEventEnabled('shop', 'user_data'));
+    }
+
+    public function testOptInEventNeedsTaggingToBeOn(): void
+    {
+        $settings = $this->settings(['webspaces' => ['shop' => ['events' => ['user_data' => true]]]]);
+
+        self::assertFalse($settings->isEventEnabled('shop', 'user_data'));
     }
 
     public function testWebspaceOverridesDefault(): void

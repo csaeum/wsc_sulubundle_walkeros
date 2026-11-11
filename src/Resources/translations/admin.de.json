@@ -25,6 +25,7 @@
     "wsc.walkeros_event_engagement": "Verweildauer",
     "wsc.walkeros_event_accordion_toggle": "Akkordeon und Tabs",
     "wsc.walkeros_event_share_click": "Teilen-Button",
+    "wsc.walkeros_event_user_data": "Gehashte Formulardaten (Enhanced Conversions, nur mit Marketing-Einwilligung)",
     "wsc.walkeros_event_product_view": "Produktseite angesehen",
     "wsc.walkeros_event_list_view": "Produktliste angesehen",
     "wsc.walkeros_event_product_click": "Klick auf ein Produkt in der Liste",
