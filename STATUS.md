@@ -8,7 +8,7 @@
 **Aktives Issue:** #7 – Prüfung und Release (Testmatrix, Datenschutz-Check, Mirror)
 **Stand der Arbeit:** Das Bundle ist funktional fertig für alles, was ohne `consentanalytics` #47 geht. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI) und `v2026-11-2` (Enhanced Conversions). Der GitHub-Push-Mirror läuft (privates Repo `csaeum/wsc_sulubundle_walkeros`), Stände stimmen mit Forgejo überein.
 
-**Umzug:** Das DDEV-Projekt `sulu-bundles` ist auf dem neuen PC frisch aufgesetzt (Sulu `~3.0.11`, Theme `feat/3.0.0` Commit `b06d581`, Consent-Bundle `main`), die CI-Prüfungen des Bundles laufen dort grün (cs-check, PHPStan, 79 Tests). Die Schritte stehen in `docs/setup.md` („Testprojekt neu aufsetzen“, „Zugriff von einem anderen Rechner im LAN“). Noch offen: Firewall-Port 80/443 öffnen (Christian, `sudo`), Hosts-Eintrag auf dem Zweitrechner, Admin-Passwort ändern, Cookies im Webspace-Tab „Cookie Consent“ anhaken, `wsc_sulubundle_syliusheadless` einbinden (privates Repo, siehe Stolperfallen).
+**Umzug:** Das DDEV-Projekt `sulu-bundles` ist auf dem neuen PC frisch aufgesetzt (Sulu `~3.0.11`, Theme `feat/3.0.0` Commit `b06d581`, Consent-Bundle `main`), die CI-Prüfungen des Bundles laufen dort grün (cs-check, PHPStan, 79 Tests). Die Schritte stehen in `docs/setup.md` („Testprojekt neu aufsetzen“, „Zugriff von einem anderen Rechner im LAN“). Noch offen: Firewall-Port 80/443 öffnen (Christian, `sudo`), Hosts-Eintrag auf dem Zweitrechner, Admin-Passwort ändern, Cookies im Webspace-Tab „Cookie Consent“ anhaken, `wsc_sulubundle_syliusheadless` einbinden (privates Repo, Klonen geht per SSH).
 
 **Was das Bundle kann (Details in `docs/events.md`):**
 - Twig-Funktionen und `data-elbglobals` (#3), Schalter je Webspace (Standard aus), jedes Event einzeln abschaltbar, Admin-Tab „WalkerOS“ (DB vor YAML-Webspace vor YAML-Standard).
@@ -32,7 +32,7 @@
 - `composer update` im DDEV bricht am Ende mit „Could not authenticate against github.com" ab (Flex-Rezepte). Pakete sind trotzdem installiert.
 - Das Tailwind-Bundle im DDEV ist eine Kopie von `feat/3.0.0`. Seit dem Neuaufbau ist das Schema synchron (`doctrine:schema:validate` grün); die fehlende Spalte `footer_config` betraf nur die alte Datenbank.
 - Der Webspace `website` des Skeletons ist englisch (`language:en` in `data-elbglobals`). Inhalte der alten DDEV-Datenbank sind nicht übernommen.
-- Git hat auf dem neuen PC keine HTTPS-Zugangsdaten für Forgejo: `git fetch`/`push` scheitern, ebenso das Klonen privater Repos (`wsc_sulubundle_syliusheadless`). Bis ein Token im Credential-Helper liegt, Branches und Commits über den Forgejo-MCP (`change_files`) anlegen.
+- Git spricht Forgejo per SSH über den Bitwarden-SSH-Agent an (Einrichtung siehe „Einrichtung auf einem neuen PC“). Ist Bitwarden Desktop gesperrt oder geschlossen, scheitern `git fetch`/`push` mit „Permission denied (publickey)“. Der SSH-Port von Forgejo ist nur im LAN erreichbar, ausser Haus nur per VPN.
 - Im DDEV nach Änderung der Bundle-Konfiguration `bin/websiteconsole cache:clear` ausführen, `bin/console cache:clear` allein reicht nicht (sonst zeigt die Website den alten Stand).
 - Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`. Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag.
 - Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines `eval($_GET[...])` nicht (`system($_GET[...])` schon).
@@ -43,6 +43,11 @@
 ## Einrichtung auf einem neuen PC
 
 1. Repo klonen: `https://git.domain.xx/Sulu-Bundles/wsc_sulubundle_walkeros.git` (eigene Forgejo-Adresse) nach `~/Entwicklungsumgebung/Forgejo/Sulu-Bundles/`. Auf `main` arbeiten wie üblich über Feature-Branch und PR.
+   **Git-Zugang per SSH aus Bitwarden** (gilt global für alle Repos, kein Token):
+   - Bitwarden Desktop: SSH-Agent eingeschaltet, Schlüssel im Tresor, Public Key in Forgejo hinterlegt. Der Agent-Socket liegt unter `~/.bitwarden-ssh-agent.sock`.
+   - `~/.ssh/config`: `Host *` mit `IdentityAgent ~/.bitwarden-ssh-agent.sock`, dazu für den Forgejo-Host im LAN (`forgejo.domain.xx`) `User git` und `Port 2222`. Host-Schlüssel per `ssh-keyscan -p 2222` in `~/.ssh/known_hosts`.
+   - `~/.gitconfig`: `url."ssh://git@forgejo.domain.xx:2222/".insteadOf "https://git.domain.xx/"`, damit HTTPS-Remotes und Klon-Adressen automatisch über SSH laufen. Dazu `user.name` und `user.email` des Autors setzen.
+   - Test: `ssh -T forgejo.domain.xx` meldet „successfully authenticated“.
 2. DDEV-Projekt `sulu-bundles` (`~/Entwicklungsumgebung/ddev/sulu-bundles`, https://sulu-bundles.ddev.site) mit den Bundle-Kopien unter `packages/`: dieses Bundle, `wsc_sulubundle_orestbidacookieconsent`, `wsc_sulubundle_syliusheadless`, Tailwind-Theme (`feat/3.0.0`). Einspielen per `rsync`, Neuaufbau und LAN-Zugriff siehe `docs/setup.md`.
 3. Die DDEV-Konfiguration des Bundles liegt dort in `config/packages/wsc_sulu_walkeros.yaml` (Webspace `website` an). Sie ist nicht im Repo.
 4. **MCP-Server wieder einrichten:** Forgejo (`forgejo-mcp`) und GitHub (offizieller MCP, nur für Mirror-Repos, Actions-Meldungen und Alerts), Einrichtung steht in der globalen `README.md` von `AI-Rules-MD`.
