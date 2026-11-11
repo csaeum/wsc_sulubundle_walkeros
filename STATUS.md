@@ -1,30 +1,55 @@
 # STATUS – WSC Sulu WalkerOS Bundle
 
 > Beschreibt immer nur den **aktuellen Moment**. Geschichte steht in Git und in den Issues.
-> Hintergrund: `Projekt.md`, Pipeline: `CICD-Actions.md`.
+> Hintergrund: `Projekt.md`, Pipeline: `CICD-Actions.md`, Event-Katalog: `docs/events.md`.
 
-## Aktueller Stand — 2026-11-11
+## Aktueller Stand — 2026-11-11 (Übergabe vor Umzug auf einen neuen PC)
 
-**Aktives Issue:** #7 – Prüfung und Release (GitHub-Mirror, Testmatrix, Datenschutz-Check)
-**Erledigt diese Sitzung:** #4, #5, #10 und #11 (Doku) umgesetzt, CI 1:1 lokal nachgespielt, auf dem Runner grün, Gegenprobe bestanden. PR #12 nach `main` gemergt, Release `v2026-11-1` (Tag, ZIP) gebaut, `main` ist Standard-Branch. Leeres privates GitHub-Repo angelegt.
-**Nächster Schritt:** Christian trägt den Push-Mirror in Forgejo ein; danach Branches, Commits und Tag auf GitHub mit Forgejo vergleichen und Lauf von `release.yml` prüfen. Dependabot alerts aktiviert Christian. Dann #7 (Testmatrix, Datenschutz-Check).
+**Aktives Issue:** #7 – Prüfung und Release (Testmatrix, Datenschutz-Check, Mirror)
+**Stand der Arbeit:** Das Bundle ist funktional fertig für alles, was ohne `consentanalytics` #47 geht. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI) und `v2026-11-2` (Enhanced Conversions). Der GitHub-Push-Mirror läuft (privates Repo `csaeum/wsc_sulubundle_walkeros`), Stände stimmen mit Forgejo überein.
+
+**Was das Bundle kann (Details in `docs/events.md`):**
+- Twig-Funktionen und `data-elbglobals` (#3), Schalter je Webspace (Standard aus), jedes Event einzeln abschaltbar, Admin-Tab „WalkerOS“ (DB vor YAML-Webspace vor YAML-Standard).
+- `HtmlTaggingListener`: Downloads, externe Links, `mailto:`/`tel:`, Akkordeon, Suche, Regeln per CSS-Selektor (`default_rules` für das Tailwind-Theme, eigene unter `rules`), Scroll- und Verweildauer-Aktionen am `<body>`, Video-Marker. Templates bleiben unverändert.
+- `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide Skripte lädt der Consent-Glue nach `walker.js`, das Bundle lädt kein Skript.
+
+**Nächste Schritte (in dieser Reihenfolge):**
+1. **Sulu-HTTP-Cache in Nicht-Dev-Umgebung prüfen** (offen in #7): DDEV mit `APP_ENV=prod`, zweiter Aufruf liefert dasselbe ausgezeichnete HTML, Einstellung im Admin ändern invalidiert den Cache.
+2. **#6 Besucher-Kennung an Sylius übergeben:** Entscheidung nötig (Cookie, Parameter beim Wechsel zur Shop-Domain oder über das Headless-Bundle), mit `wsc_sulubundle_syliusheadless` abstimmen.
+3. Wenn `consentanalytics` #47 geliefert ist: #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
+4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
+5. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
+
 **Blocker / Offene Fragen:**
-- Echter Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und DDEV-Test von #11 warten auf `consentanalytics` #47 (Ablauf in `docs/consent.md`).
-- #9 (Shop-Events) wartet auf das Headless-Bundle, #6 (Sylius-Besucherkennung) ist offen.
-- Kommentar im Stack-Repo `analytics-walkeros` #10 mit den Aktionsnamen `scroll_25…`, `engaged_15…` und `search view` ist noch nicht geschrieben.
-- Sulu-HTTP-Cache in Nicht-Dev-Umgebung ungeprüft.
+- `consentanalytics` #47 (Glue-Code, lädt `walker.js` und die Skripte) liegt in einem anderen Repo.
+- Dependabot alerts auf GitHub aktiviert Christian (GitHub → Settings → Advanced Security → *Dependabot alerts*). Ob `release.yml` (CodeQL) auf GitHub nach dem Tag-Push übersprungen wurde, ist nicht geprüft (kein MCP-Zugriff auf Actions-Läufe): unter `https://github.com/csaeum/wsc_sulubundle_walkeros/actions` ansehen.
+- Im Stack-Repo `Docker-Stacks/analytics-walkeros` #10 stehen die neuen Eventnamen als Kommentar. Die Mappings dort (bisher nur `page view` nach Matomo) und das Filtern personenbezogener Query-Parameter (Double-Opt-in) in GA4 und Matomo sind dort umzusetzen, nicht hier.
+- AJAX-Formulare (ohne Seitenwechsel) und der Sylius-Checkout sind für `user_data` nicht abgedeckt.
+
 **Stolperfallen:**
 - `composer update` im DDEV bricht am Ende mit „Could not authenticate against github.com" ab (Flex-Rezepte). Pakete sind trotzdem installiert.
 - Das Tailwind-Bundle im DDEV ist eine Kopie von `feat/3.0.0`; `doctrine:schema:validate` meldet dort eine fehlende Spalte `iw_sulu_tailwind_theme_config.footer_config`. Nicht angefasst, wartet auf Entscheidung.
-- Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`.
-- Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag (`<body >`).
-- Der `sicherheit`-Job braucht bis zu 10 Minuten (Trivy-Datenbank).
-- Im DDEV nach Änderung der Bundle-Konfiguration auch `bin/websiteconsole cache:clear` ausführen (`bin/console` allein reicht nicht, die Website zeigt sonst den alten Stand).
-- Forgejo-MCP: `merge_pull_request` braucht den Parameter `style`; Standard-Branch umstellen darf die KI nicht (Berechtigung), das macht Christian.
+- Im DDEV nach Änderung der Bundle-Konfiguration `bin/websiteconsole cache:clear` ausführen, `bin/console cache:clear` allein reicht nicht (sonst zeigt die Website den alten Stand).
+- Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`. Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag.
+- Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines `eval($_GET[...])` nicht (`system($_GET[...])` schon).
+- Der `sicherheit`-Job braucht auf dem Runner bis zu 10 Minuten (Trivy-Datenbank), `php` rund 2 Minuten.
+- Forgejo-MCP: `merge_pull_request` braucht den Parameter `style`. Den Standard-Branch umstellen darf die KI nicht (Berechtigung), das macht Christian.
+- Tooling im DDEV: `ddev exec` wertet `$`-Variablen in Inline-Code vorzeitig aus (Skriptdatei verwenden); `cs-fix` läuft auf der DDEV-Kopie, danach `src/` und `tests/` per `rsync` zurückspielen; ein Vordergrund-`sleep` ist blockiert (`timeout N tail -f /dev/null` verwenden).
+
+## Einrichtung auf einem neuen PC
+
+1. Repo klonen: `https://git.web-seo-consulting.eu/Sulu-Bundles/wsc_sulubundle_walkeros.git` nach `~/Entwicklungsumgebung/Forgejo/Sulu-Bundles/`. Auf `main` arbeiten wie üblich über Feature-Branch und PR.
+2. DDEV-Projekt `sulu-bundles` (`~/Entwicklungsumgebung/ddev/sulu-bundles`, https://sulu-bundles.ddev.site) mit den Bundle-Kopien unter `packages/`: dieses Bundle, `wsc_sulubundle_orestbidacookieconsent`, `wsc_sulubundle_syliusheadless`, Tailwind-Theme (`feat/3.0.0`). Einspielen per `rsync`, siehe `docs/setup.md`.
+3. Die DDEV-Konfiguration des Bundles liegt dort in `config/packages/wsc_sulu_walkeros.yaml` (Webspace `website` an). Sie ist nicht im Repo.
+4. **MCP-Server wieder einrichten:** Forgejo (`forgejo-mcp`) und GitHub (offizieller MCP, nur für Mirror-Repos, Actions-Meldungen und Alerts), Einrichtung steht in der globalen `README.md` von `AI-Rules-MD`.
+5. **Chrome-Zugang:** Erweiterung „Claude in Chrome" im Chrome des neuen PCs installieren, mit demselben Claude-Konto anmelden, Seitenrechte für `https://sulu-bundles.ddev.site` erlauben. Im Sulu-Admin loggt Christian sich selbst ein. Einsatz: Admin-Tab „WalkerOS“ prüfen, Testmatrix mit Netzwerk-Tab und Konsole durchspielen.
+6. **Push-Mirror und Token:** Der Mirror nach GitHub ist in Forgejo eingetragen (Repo → Einstellungen → Mirror-Einstellungen). Der Mirror-Token gehört Christian, Ablaufdatum im Kalender. Er ist nicht Teil des Repos.
+7. Die Claude-Memory (`~/.claude/projects/…/memory/`) ist für dieses Projekt leer. Alles Wissen steht in dieser Datei, `Projekt.md`, `CICD-Actions.md` und `docs/`.
 
 ## Streng beachten (prüft kein Test)
 
 - Keine echten Domains, Kundennamen oder Secrets in Code, Doku, Tests, Commits und Issues, nur Platzhalter (`example.com`, `domain.xx`).
 - Quellcode nie im DDEV editieren, nur unter `Forgejo/` und per `rsync` spiegeln.
-- Nie committen oder pushen ohne ausdrückliche Anweisung; keine Migrationen ohne Bestätigung.
+- Nie auf `main` committen. Keine Migrationen ohne Bestätigung. Releases (Tags) nur nach grünem Lauf auf `main`.
 - Nie dasselbe Ziel doppelt beliefern (walkerOS und Dispatcher aus `consentanalytics`).
+- Keine Formularinhalte in Attributen. Einzige Ausnahme ist das Opt-in `user_data` (nur Hash, nur mit Marketing-Einwilligung, Begründung in `Projekt.md`).
