@@ -58,6 +58,8 @@ liefert die Standardwerte.
   Umschalten sofort wirkt, tragen alle Website-Antworten das Tag `wsc-walkeros`, das
   beim Speichern entwertet wird. Auch Seiten ohne Attribute brauchen es, sonst blieben sie
   nach dem Einschalten ohne `data-elb` im Cache. Ohne aktiven HttpCache (Dev) passiert nichts.
+  Das Tag wird mit Priorität 2048 gesetzt (wie Sulus eigene Tagger): Der `TagListener` von
+  FOSHttpCache schreibt den Tag-Header bei Priorität 0, später gesetzte Tags gehen verloren.
 - **Fehlertoleranz:** Fehlt die Tabelle (Migration nicht ausgeführt), gilt die Konfiguration,
   die Website bricht nicht.
 

@@ -47,10 +47,11 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 
 | Prüfung | Erwartung | Stand |
 |---|---|---|
-| Einzelnes Event im Admin-Tab „WalkerOS“ aus | nur dieses Event verschwindet, die anderen bleiben | offen |
+| Einzelnes Event im Admin-Tab „WalkerOS“ aus | nur dieses Event verschwindet, die anderen bleiben | ok (DDEV, „Reading depth“ aus: Verweildauer bleibt) |
 | Webspace A an, Webspace B aus | B ohne Attribute | offen |
 | Reihenfolge der Einstellungen | Admin-Datenbank vor YAML-Webspace vor YAML-Standard | ok (Unit-Tests) |
-| Sulu-HTTP-Cache (nicht Dev) | zweiter Aufruf liefert dasselbe ausgezeichnete HTML | offen |
+| Sulu-HTTP-Cache (nicht Dev) | zweiter Aufruf liefert dasselbe ausgezeichnete HTML | ok (DDEV `prod`, `Age` > 0, HTML identisch) |
+| Speichern im Admin-Tab „WalkerOS“ (nicht Dev) | gecachte Seiten fallen sofort aus dem Cache, nächster Aufruf zeigt die neue Einstellung | ok (DDEV `prod`, `Age` 0 nach dem Speichern) |
 
 ## Doppelte Belieferung
 
