@@ -60,6 +60,13 @@ Video-Skript **nach** `walker.js` geladen, aber nur, wenn `marketing` erteilt is
 aktiv, wenn der Webspace `user_data` eingeschaltet hat (Opt-in, siehe `events.md`), und prüft
 die Marketing-Einwilligung selbst über `window.wscConsent.has('marketing')` nochmals.
 
+## Übergang in den Shop
+
+Die Besucher-Kennung reist über die ungecachte Route `/shop-uebergang` aus
+`consentanalytics` #48 in den Shop, als signierter Token und **nur mit Einwilligung**
+(`analytics` oder `marketing`). Dieses Bundle liefert dafür nichts aus. Aufteilung und Gründe:
+`architecture.md`, Abschnitt „Übergang in den Shop (#6)“.
+
 ## Prüfen (Akzeptanz aus #11)
 
 - Ohne Einwilligung: im Netzwerk-Tab kein Request an die Collector-Domain.

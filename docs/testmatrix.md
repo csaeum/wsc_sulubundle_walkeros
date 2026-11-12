@@ -30,6 +30,7 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 | `file_download` | Seite mit Sulu-Medienlink | Link klicken | `file download` mit `name`, `type`, `id` | offen |
 | `link_outbound` | Seite mit externem Link | Link klicken | `link outbound` mit `host`, ohne Pfad und Query | offen |
 | `link_outbound` | Link auf `internal_hosts` | Link klicken | kein Event | offen |
+| `link_outbound` | Link auf `/shop-uebergang?ziel=…` | HTML ansehen | Link ohne `data-elb*` (#6) | offen |
 | `contact_click` | Seite mit `mailto:` und `tel:` | beide klicken | `contact click` mit `kind`, ohne Adresse und Nummer | offen |
 | `cta_click` | Seite mit Button | Button klicken | `cta click` mit `name` | offen |
 | `teaser_click` | Seite mit Teaser | Teaser klicken | `teaser click` mit `name` | offen |

@@ -59,6 +59,23 @@ final class LinkTaggerTest extends TestCase
         self::assertSame($page, $html);
     }
 
+    /**
+     * Die Umleitung in den Shop (#6, Route aus consentanalytics) ist ein eigener Link. Die
+     * Shop-Adresse im Parameter `ziel` darf den Link nicht zu `link outbound` machen.
+     */
+    public function testShopTransitionLinksStayUntouched(): void
+    {
+        $page = $this->page(
+            '<a href="/shop-uebergang?ziel=https://shop.example.org/warenkorb">a</a>'
+            . '<a href="/shop-uebergang?ziel=https%3A%2F%2Fshop.example.org%2F">b</a>'
+            . '<a href="https://example.com/shop-uebergang?ziel=https://shop.example.org/">c</a>',
+        );
+
+        $html = $this->tagger()->tag($page, 'example.com', [], self::ALL);
+
+        self::assertSame($page, $html);
+    }
+
     public function testTagsMailAndPhoneWithoutAddress(): void
     {
         $html = $this->tagger()->tag($this->page('<a href="mailto:max@example.com">m</a><a href="tel:+491234">t</a>'), 'example.com', [], self::ALL);

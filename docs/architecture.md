@@ -74,3 +74,40 @@ was im HTML gleichbedeutend ist. Wurde nichts ausgezeichnet, bleibt die Antwort
 byte-genau gleich. Die Antwortzeit war auf der Testseite nicht messbar anders (37 ms mit,
 39 ms ohne). Wer byte-genaue Ausgabe braucht, schaltet `file_download`, `link_outbound` und
 `contact_click` ab; der Listener arbeitet dann nicht.
+
+## Übergang in den Shop (#6)
+
+Wer von der Website in den Sylius-Shop wechselt, soll in walkerOS derselbe Besucher bleiben.
+Website und Shop liegen teils auf verschiedenen Domains, ein Cookie lässt sich dann nicht
+teilen. **Dieses Bundle setzt dafür nichts um**, es bleibt bei „nur Attribute“:
+
+| Aufgabe | Zuständig |
+|---|---|
+| Ungecachte Route `/shop-uebergang?ziel=…`: Einwilligung prüfen, signierten Token bauen, 302 zum Shop mit `?wsc_t=<token>`, Allowlist der Shop-Hosts | `wsc_sulubundle_consentanalytics` #48 |
+| Geräte-Kennung als Cookie statt in localStorage (`deviceStorage: "cookie"`), damit der Server sie lesen kann; Übernahme im Shop; Löschen bei Widerruf | `Docker-Stacks/analytics-walkeros` #11 |
+| Kennung aus dem Token an `walker.js` im Shop geben | `wsc_syliusbundle_walkeros` #6 |
+
+- **Warum eine Umleitung statt eines Tokens im Link:** Sulu liefert Seiten aus dem
+  HTTP-Cache. Ein Token pro Besucher im HTML stünde bei allen Besuchern im selben Link.
+- **Warum nicht in diesem Bundle:** Der Token braucht die Einwilligung und die Kennung aus
+  dem Browser. Beides kennt `consentanalytics`, dieses Bundle nicht.
+- **Ohne Einwilligung** enthält der Token keine walkerOS-Kennung (Prüfung in #48).
+
+Was das für dieses Bundle bedeutet:
+
+- **Der Listener lässt Links auf `/shop-uebergang` unverändert.** Sie zeigen auf den eigenen
+  Host und sind kein Sulu-Medium; die Shop-Adresse im Parameter `ziel` zählt nicht
+  (abgesichert in `LinkTaggerTest::testShopTransitionLinksStayUntouched`). Die 302-Antwort
+  der Route selbst fasst der Listener nicht an, er bearbeitet nur Antworten mit Status 200.
+- **Direkte Links auf den Shop** zählen als `link outbound`, solange der Shop-Host nicht in
+  `internal_hosts` steht. Für einen Shop desselben Betreibers gehört er dort hinein.
+- Wer den Klick in den Shop messen will, legt eine eigene Regel an, z. B. mit dem Selektor
+  `a[href^="/shop-uebergang"]` (Schreibweise siehe `README.md`, `rules`). Die Regel enthält
+  nur feste Werte oder den Linktext, nie den Token.
+- Der Token landet im Shop als Query-Parameter in der Adresse und damit im `page view`.
+  Herausfiltern müssen ihn der Shop bzw. die Zielsysteme, wie bei den Parametern des
+  Double-Opt-in.
+
+Abgenommen wird #6 erst zusammen mit #48 und Stack #11: Im Collector-Log tragen der letzte
+Website-Event und der erste Shop-Event dieselbe Kennung, geprüft im DDEV mit Website und Shop
+auf getrennten Domains.
