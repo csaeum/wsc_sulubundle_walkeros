@@ -16,10 +16,10 @@
 - `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide Skripte lädt der Consent-Glue nach `walker.js`, das Bundle lädt kein Skript.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **#6 Besucher-Kennung an Sylius übergeben** — die Entscheidung steht, umgesetzt wird größtenteils in anderen Repos:
-   - `consentanalytics` #48 baut den signierten Token: ungecachte Route `/shop-uebergang?ziel=…` → 302 zum Shop mit `?wsc_t=<token>`, Allowlist für Ziele, Kennung nur mit Einwilligung.
-   - Stack `analytics-walkeros` #11: Geräte-ID per `deviceStorage: "cookie"` statt localStorage (der Server muss sie lesen können), Übernahme im Shop, Cookie bei Widerruf löschen. Sylius-walkeros #6 wartet darauf.
-   - **In diesem Bundle:** Doku zu #6 und prüfen, wie `HtmlTaggingListener` Links auf `/shop-uebergang` behandelt (unverändert lassen bzw. sinnvoll auszeichnen).
+1. **#6 Besucher-Kennung an Sylius übergeben** — der Anteil dieses Bundles ist erledigt (PR #21: Doku in `docs/architecture.md` „Übergang in den Shop (#6)“, Test, dass der Listener Links auf `/shop-uebergang` unverändert lässt). Das Issue bleibt offen, bis die anderen Repos geliefert haben:
+   - `consentanalytics` #48: ungecachte Route `/shop-uebergang?ziel=…` → 302 zum Shop mit `?wsc_t=<token>`, Allowlist für Ziele, Kennung nur mit Einwilligung.
+   - Stack `analytics-walkeros` #11: Geräte-ID per `deviceStorage: "cookie"`, Übernahme im Shop, Cookie bei Widerruf löschen. Sylius-walkeros #6 wartet darauf.
+   - Abnahme dann hier: im DDEV mit Website und Shop auf getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel.
 2. Wenn `consentanalytics` #47 geliefert ist: #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
 3. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
 4. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
