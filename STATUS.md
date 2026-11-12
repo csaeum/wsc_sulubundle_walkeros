@@ -3,10 +3,10 @@
 > Beschreibt immer nur den **aktuellen Moment**. Geschichte steht in Git und in den Issues.
 > Hintergrund: `Projekt.md`, Pipeline: `CICD-Actions.md`, Event-Katalog: `docs/events.md`.
 
-## Aktueller Stand — 2026-11-11 (neuer PC eingerichtet)
+## Aktueller Stand — 2026-11-12
 
 **Aktives Issue:** #7 – Prüfung und Release (Testmatrix, Datenschutz-Check, Mirror)
-**Stand der Arbeit:** Das Bundle ist funktional fertig für alles, was ohne `consentanalytics` #47 geht. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI) und `v2026-11-2` (Enhanced Conversions). Der GitHub-Push-Mirror läuft (privates Repo `csaeum/wsc_sulubundle_walkeros`), Stände stimmen mit Forgejo überein.
+**Stand der Arbeit:** Das Bundle ist funktional fertig für alles, was ohne `consentanalytics` #47 geht. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI) `v2026-11-2` (Enhanced Conversions) und `v2026-11-3` (Cache-Tag vor FOSHttpCache, #19; nach dem Update den HTTP-Cache einmal leeren, steht in der Release-Beschreibung). Der GitHub-Push-Mirror läuft (privates Repo `csaeum/wsc_sulubundle_walkeros`), Stände stimmen mit Forgejo überein.
 
 **Umzug:** Das DDEV-Projekt `sulu-bundles` ist auf dem neuen PC frisch aufgesetzt (Sulu `~3.0.11`, Theme `feat/3.0.0` Commit `b06d581`, Consent-Bundle `main`), die CI-Prüfungen des Bundles laufen dort grün (cs-check, PHPStan, 79 Tests). Die Schritte stehen in `docs/setup.md` („Testprojekt neu aufsetzen“, „Zugriff von einem anderen Rechner im LAN“). Noch offen: Firewall-Port 80/443 öffnen (Christian, `sudo`), Hosts-Eintrag auf dem Zweitrechner, Admin-Passwort ändern, Cookies im Webspace-Tab „Cookie Consent“ anhaken, `wsc_sulubundle_syliusheadless` einbinden (privates Repo, Klonen geht per SSH).
 
@@ -16,11 +16,13 @@
 - `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide Skripte lädt der Consent-Glue nach `walker.js`, das Bundle lädt kein Skript.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **Release mit der Cache-Korrektur** (`fix/cache-tag-priority`): Der HTTP-Cache-Test in `prod` hat gezeigt, dass das Cache-Tag zu spät gesetzt wurde und Speichern im Admin den Cache nicht entwertet hat. Nach dem Merge Release-Tag setzen; in der Release-Beschreibung vermerken, dass der HTTP-Cache nach dem Update einmal geleert werden muss (bestehende Einträge tragen das Tag noch nicht).
-2. **#6 Besucher-Kennung an Sylius übergeben:** Entscheidung nötig (Cookie, Parameter beim Wechsel zur Shop-Domain oder über das Headless-Bundle), mit `wsc_sulubundle_syliusheadless` abstimmen.
-3. Wenn `consentanalytics` #47 geliefert ist: #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
-4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
-5. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
+1. **#6 Besucher-Kennung an Sylius übergeben** — die Entscheidung steht, umgesetzt wird größtenteils in anderen Repos:
+   - `consentanalytics` #48 baut den signierten Token: ungecachte Route `/shop-uebergang?ziel=…` → 302 zum Shop mit `?wsc_t=<token>`, Allowlist für Ziele, Kennung nur mit Einwilligung.
+   - Stack `analytics-walkeros` #11: Geräte-ID per `deviceStorage: "cookie"` statt localStorage (der Server muss sie lesen können), Übernahme im Shop, Cookie bei Widerruf löschen. Sylius-walkeros #6 wartet darauf.
+   - **In diesem Bundle:** Doku zu #6 und prüfen, wie `HtmlTaggingListener` Links auf `/shop-uebergang` behandelt (unverändert lassen bzw. sinnvoll auszeichnen).
+2. Wenn `consentanalytics` #47 geliefert ist: #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
+3. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
+4. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
 
 **Blocker / Offene Fragen:**
 - `consentanalytics` #47 (Glue-Code, lädt `walker.js` und die Skripte) liegt in einem anderen Repo.
