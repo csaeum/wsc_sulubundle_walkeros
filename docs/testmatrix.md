@@ -4,7 +4,7 @@ Jede Zeile wird im DDEV (`https://sulu-bundles.ddev.site`) mit dem Consent-Bundl
 und zwar dreimal: **mit Einwilligung**, **ohne Einwilligung** und **nach Widerruf**. Die
 Einwilligungs-Spalte nennt das erwartete Ergebnis für „ohne“ und „nach Widerruf“.
 
-Voraussetzung für die Zeilen mit `walker.js`: `wsc_sulubundle_consentanalytics` #47 lädt das
+Voraussetzung für die Zeilen mit `walker.js`: Das Glue-Skript dieses Bundles (#23) lädt das
 Skript (Ablauf siehe `consent.md`). Bis dahin sind nur die Spalten *Attribute im HTML*
 prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler #n`).
 
@@ -13,8 +13,9 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 | Prüfung | Erwartung | Stand |
 |---|---|---|
 | Tagging aus (Standard) | HTML identisch mit dem ohne Bundle, keine `data-elb`-Attribute | ok (Unit-Tests, DDEV) |
-| Ohne Einwilligung | kein Request an die Collector-Subdomain, `walker.js` nicht geladen | offen (#47) |
-| Nach Widerruf | ab dem Widerruf keine weiteren Requests an den Collector | offen (#47) |
+| Ohne Einwilligung | kein Request an die Collector-Subdomain, `walker.js` nicht geladen | offen (#23) |
+| Nach Widerruf | ab dem Widerruf keine weiteren Requests an den Collector | offen (#23) |
+| Dienst `walkeros` abgewählt, Analyse akzeptiert | `walker.js` nicht geladen | offen (#23, Consent-Bundle #71) |
 | Admin / Konsole | kein Tagging, keine Attribute | ok (Unit-Tests) |
 | Attributwerte | Anführungszeichen, Semikolon, Umlaute brechen das HTML nicht | ok (Unit-Tests) |
 | Datenschutz | keine Formularinhalte, E-Mail-Adressen, Telefonnummern, Namen in Attributen | ok (Unit-Tests, Code-Review) |
@@ -23,7 +24,7 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 
 | Schalter | Seite | Schritte | Erwartetes Event | Stand |
 |---|---|---|---|---|
-| (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | offen (#47) |
+| (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | offen (#23) |
 | `search` | Suchergebnisseite | `?search=Begriff` laden | `search view` mit `term`, **nicht** bei leerem Feld | offen |
 | `form_submit` | Seite mit Formular | Formular absenden, Bestätigung erscheint | `form submit` ohne Feldinhalte | offen |
 | `newsletter_signup` | Seite mit Projektregel | Anmeldung absenden | `newsletter signup` | offen |
@@ -40,8 +41,8 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 | `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | offen |
 | `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | offen |
 | `share_click` | Seite mit Teilen-Buttons | Button klicken | `share click` | offen |
-| `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | offen (#47) |
-| `user_data` | wie oben | ohne Marketing-Einwilligung oder nach Widerruf absenden | kein `user data`, nichts im `sessionStorage` | offen (#47) |
+| `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | offen (#23) |
+| `user_data` | wie oben | ohne Marketing-Einwilligung oder nach Widerruf absenden | kein `user data`, nichts im `sessionStorage` | offen (#23) |
 | `user_data` | wie oben, Schalter aus (Standard) | absenden | kein `data-wsc-userdata` am `<body>`, kein Event | ok (DDEV) |
 
 ## Schalter und Webspaces
@@ -58,4 +59,4 @@ prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler
 
 | Prüfung | Erwartung | Stand |
 |---|---|---|
-| Matomo-Site im Stack gegen Dispatcher aus `consentanalytics` #34 | kein Ziel wird von beiden beliefert | offen |
+| Ziele im Stack (Matomo-Site, GA4) gegen die Sulu-Analytics-Verwaltung und Theme-Skripte | kein Ziel wird doppelt beliefert | offen |

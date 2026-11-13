@@ -3,29 +3,28 @@
 > Beschreibt immer nur den **aktuellen Moment**. Geschichte steht in Git und in den Issues.
 > Hintergrund: `Projekt.md`, Pipeline: `CICD-Actions.md`, Event-Katalog: `docs/events.md`.
 
-## Aktueller Stand — 2026-11-12
+## Aktueller Stand — 2026-11-13
 
-**Aktives Issue:** #7 – Prüfung und Release (Testmatrix, Datenschutz-Check, Mirror)
-**Stand der Arbeit:** Das Bundle ist funktional fertig für alles, was ohne `consentanalytics` #47 geht. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI) `v2026-11-2` (Enhanced Conversions) und `v2026-11-3` (Cache-Tag vor FOSHttpCache, #19; nach dem Update den HTTP-Cache einmal leeren, steht in der Release-Beschreibung). Der GitHub-Push-Mirror läuft (privates Repo `csaeum/wsc_sulubundle_walkeros`), Stände stimmen mit Forgejo überein.
+**Aktives Issue:** #23 – `walker.js` nach Einwilligung laden (Glue-Skript in diesem Bundle)
+**Stand der Arbeit:** Das Tagging ist fertig. Es fehlt das Laden von `walker.js`: Das sollte `consentanalytics` übernehmen, das wird aber nicht weiterentwickelt (Archivierung geplant). Für Sulu gibt es nur noch `wsc_sulubundle_orestbidacookieconsent` (Consent) und dieses Bundle. Die Issues #47 und #48 aus `consentanalytics` sind dort geschlossen und hier als **#23** (Glue) und **#24** (Shop-Übergang) übernommen. Die JS-Schnittstelle des Consent-Bundles (`window.wscConsent`, Version 1 mit `services`) ist geprüft. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI), `v2026-11-2` (Enhanced Conversions) und `v2026-11-3` (Cache-Tag vor FOSHttpCache, #19; nach dem Update den HTTP-Cache einmal leeren). Der GitHub-Push-Mirror läuft, das Repo ist öffentlich.
 
 **Umzug:** Das DDEV-Projekt `sulu-bundles` ist auf dem neuen PC frisch aufgesetzt (Sulu `~3.0.11`, Theme `feat/3.0.0` Commit `b06d581`, Consent-Bundle `main`), die CI-Prüfungen des Bundles laufen dort grün (cs-check, PHPStan, 79 Tests). Die Schritte stehen in `docs/setup.md` („Testprojekt neu aufsetzen“, „Zugriff von einem anderen Rechner im LAN“). Noch offen: Firewall-Port 80/443 öffnen (Christian, `sudo`), Hosts-Eintrag auf dem Zweitrechner, Admin-Passwort ändern, Cookies im Webspace-Tab „Cookie Consent“ anhaken, `wsc_sulubundle_syliusheadless` einbinden (privates Repo, Klonen geht per SSH).
 
 **Was das Bundle kann (Details in `docs/events.md`):**
 - Twig-Funktionen und `data-elbglobals` (#3), Schalter je Webspace (Standard aus), jedes Event einzeln abschaltbar, Admin-Tab „WalkerOS“ (DB vor YAML-Webspace vor YAML-Standard).
 - `HtmlTaggingListener`: Downloads, externe Links, `mailto:`/`tel:`, Akkordeon, Suche, Regeln per CSS-Selektor (`default_rules` für das Tailwind-Theme, eigene unter `rules`), Scroll- und Verweildauer-Aktionen am `<body>`, Video-Marker. Templates bleiben unverändert.
-- `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide Skripte lädt der Consent-Glue nach `walker.js`, das Bundle lädt kein Skript.
+- `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide lädt künftig das Glue-Skript aus #23 nach `walker.js`; bis dahin lädt das Bundle kein Skript.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **#6 Besucher-Kennung an Sylius übergeben** — der Anteil dieses Bundles ist erledigt (PR #21: Doku in `docs/architecture.md` „Übergang in den Shop (#6)“, Test, dass der Listener Links auf `/shop-uebergang` unverändert lässt). Das Issue bleibt offen, bis die anderen Repos geliefert haben:
-   - `consentanalytics` #48: ungecachte Route `/shop-uebergang?ziel=…` → 302 zum Shop mit `?wsc_t=<token>`, Allowlist für Ziele, Kennung nur mit Einwilligung.
-   - Stack `analytics-walkeros` #11: Geräte-ID per `deviceStorage: "cookie"`, Übernahme im Shop, Cookie bei Widerruf löschen. Sylius-walkeros #6 wartet darauf.
-   - Abnahme dann hier: im DDEV mit Website und Shop auf getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel.
-2. Wenn `consentanalytics` #47 geliefert ist: #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
-3. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
-4. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
+1. **#23 `walker.js` nach Einwilligung laden:** URL je Webspace im Admin-Tab, externes Glue-Skript (`defer`, nach `wsc_cookie_consent()`), Twig-Funktion für den `<head>`. Prüft den Dienst `walkeros` in `state.services`, nicht nur die Kategorie (Details im Kommentar an #23). Den Dienst im Standard-Datensatz liefert `orestbidacookieconsent` #71.
+2. Danach #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf, Dienst abgewählt), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
+3. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
+4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
+5. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
 
 **Blocker / Offene Fragen:**
-- `consentanalytics` #47 (Glue-Code, lädt `walker.js` und die Skripte) liegt in einem anderen Repo.
+- `orestbidacookieconsent` #71: Dienst `walkeros` im Standard-Datensatz. Ohne ihn lädt #23 nichts (Banner legt walkerOS sonst nicht offen); für Tests den Dienst im DDEV im Admin von Hand anlegen.
+- Stack `analytics-walkeros` #11 (Geräte-ID als Cookie) blockiert #24.
 - Dependabot alerts auf GitHub aktiviert Christian (GitHub → Settings → Advanced Security → *Dependabot alerts*). Ob `release.yml` (CodeQL) auf GitHub nach dem Tag-Push übersprungen wurde, ist nicht geprüft (kein MCP-Zugriff auf Actions-Läufe): unter `https://github.com/csaeum/wsc_sulubundle_walkeros/actions` ansehen.
 - Im Stack-Repo `Docker-Stacks/analytics-walkeros` #10 stehen die neuen Eventnamen als Kommentar. Die Mappings dort (bisher nur `page view` nach Matomo) und das Filtern personenbezogener Query-Parameter (Double-Opt-in) in GA4 und Matomo sind dort umzusetzen, nicht hier.
 - AJAX-Formulare (ohne Seitenwechsel) und der Sylius-Checkout sind für `user_data` nicht abgedeckt.
@@ -63,5 +62,5 @@
 - Keine echten Domains, Kundennamen oder Secrets in Code, Doku, Tests, Commits und Issues, nur Platzhalter (`example.com`, `domain.xx`).
 - Quellcode nie im DDEV editieren, nur unter `Forgejo/` und per `rsync` spiegeln.
 - Nie auf `main` committen. Keine Migrationen ohne Bestätigung. Releases (Tags) nur nach grünem Lauf auf `main`.
-- Nie dasselbe Ziel doppelt beliefern (walkerOS und Dispatcher aus `consentanalytics`).
+- Nie dasselbe Ziel doppelt beliefern (walkerOS und derselbe Dienst über die Sulu-Analytics-Verwaltung oder ein Theme-Skript).
 - Keine Formularinhalte in Attributen. Einzige Ausnahme ist das Opt-in `user_data` (nur Hash, nur mit Marketing-Einwilligung, Begründung in `Projekt.md`).
