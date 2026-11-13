@@ -43,6 +43,7 @@ services:
     WSC\SuluWalkerOSBundle\Twig\WalkerOSExtension:
         arguments:
             $debug: '%kernel.debug%'
+            $assetVersions: '%wsc_sulu_walkeros.asset_versions%'
 
     WSC\SuluWalkerOSBundle\Tagging\LinkTagger:
         arguments:

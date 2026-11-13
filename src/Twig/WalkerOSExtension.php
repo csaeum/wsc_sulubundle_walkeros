@@ -39,6 +39,8 @@ final class WalkerOSExtension extends AbstractExtension
         private readonly AttributeBuilder $attributes,
         private readonly LoggerInterface $logger,
         private readonly bool $debug,
+        /** @var array<string, string> Dateiname => Inhalts-Hash für ?v= */
+        private readonly array $assetVersions = [],
     ) {
     }
 
@@ -101,14 +103,14 @@ final class WalkerOSExtension extends AbstractExtension
         }
 
         $attributes = [
-            'src' => self::ASSET_PATH . 'walkeros-consent.js',
+            'src' => $this->assetUrl('walkeros-consent.js'),
             'data-walker' => $walkerUrl,
         ];
         if ($this->tagging->isEnabled('video')) {
-            $attributes['data-video'] = self::ASSET_PATH . 'walkeros-video.js';
+            $attributes['data-video'] = $this->assetUrl('walkeros-video.js');
         }
         if ($this->tagging->isEnabled('user_data')) {
-            $attributes['data-userdata'] = self::ASSET_PATH . 'walkeros-userdata.js';
+            $attributes['data-userdata'] = $this->assetUrl('walkeros-userdata.js');
         }
 
         $html = '<script defer';
@@ -117,6 +119,17 @@ final class WalkerOSExtension extends AbstractExtension
         }
 
         return $html . '></script>';
+    }
+
+    /**
+     * Adresse eines Bundle-Skripts, mit Inhalts-Hash als ?v=, damit Browser nach einem Update die
+     * neue Fassung laden und nicht die gecachte alte.
+     */
+    private function assetUrl(string $file): string
+    {
+        $version = $this->assetVersions[$file] ?? null;
+
+        return self::ASSET_PATH . $file . (null === $version ? '' : '?v=' . $version);
     }
 
     /**

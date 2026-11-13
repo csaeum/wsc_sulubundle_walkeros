@@ -27,6 +27,8 @@ laufen mit `defer` in Dokument-Reihenfolge, und der Loader braucht `window.wscCo
 davor, lädt er nichts und schreibt eine Warnung in die Konsole. Ohne Tagging oder ohne Adresse von `walker.js` (Admin-Tab bzw. `walker_url`) gibt die
 Funktion nichts aus. Ablauf und Ladebedingung: [consent.md](consent.md).
 
+**Cache-Busting:** Die Adressen der Bundle-Skripte (`walkeros-consent.js`, `walkeros-video.js`, `walkeros-userdata.js`) tragen einen Inhalts-Hash, z. B. `walkeros-consent.js?v=8f63ef4bbe`. Er wird beim Aufbau des Containers aus der Datei berechnet und ändert sich mit jeder Änderung der Datei, Browser holen nach einem Update also die neue Fassung. Die Adresse von `walker.js` selbst bleibt wie konfiguriert, sie gehört dem Projekt bzw. dem Stack. Nach einem Update `bin/console assets:install` und den Cache leeren.
+
 **CSP:** Die Collector-Subdomain muss in `script-src` und `connect-src` erlaubt sein,
 `cdn.walkeros.io` **nicht** (`walker.js` kann sonst über seinen Tag-Mode-Loader Fremdcode
 nachladen).

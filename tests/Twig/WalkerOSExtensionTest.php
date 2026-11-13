@@ -35,8 +35,9 @@ final class WalkerOSExtensionTest extends TestCase
 {
     /**
      * @param array<string, mixed> $config
+     * @param array<string, string> $assetVersions
      */
-    private function twig(array $config, bool $debug = false, ?LoggerInterface $logger = null, bool $withWebspace = true): Environment
+    private function twig(array $config, bool $debug = false, ?LoggerInterface $logger = null, bool $withWebspace = true, array $assetVersions = []): Environment
     {
         /** @var Config $processed */
         $processed = (new Processor())->processConfiguration(new Configuration(), [$config]);
@@ -57,6 +58,7 @@ final class WalkerOSExtensionTest extends TestCase
             new AttributeBuilder(),
             $logger ?? $this->createStub(LoggerInterface::class),
             $debug,
+            $assetVersions,
         );
 
         $twig = new Environment(new ArrayLoader([
@@ -162,5 +164,19 @@ final class WalkerOSExtensionTest extends TestCase
 
         self::assertStringContainsString('data-userdata="/bundles/wscsuluwalkeros/walkeros-userdata.js"', $html);
         self::assertStringNotContainsString('data-video', $html);
+    }
+
+    public function testLoaderAddressesCarryTheContentHash(): void
+    {
+        $versions = ['walkeros-consent.js' => 'aaaaaaaaaa', 'walkeros-video.js' => 'bbbbbbbbbb', 'walkeros-userdata.js' => 'cccccccccc'];
+        $config = ['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'events' => ['user_data' => true]]];
+
+        $html = $this->twig($config, assetVersions: $versions)->render('loader');
+
+        self::assertStringContainsString('src="/bundles/wscsuluwalkeros/walkeros-consent.js?v=aaaaaaaaaa"', $html);
+        self::assertStringContainsString('data-video="/bundles/wscsuluwalkeros/walkeros-video.js?v=bbbbbbbbbb"', $html);
+        self::assertStringContainsString('data-userdata="/bundles/wscsuluwalkeros/walkeros-userdata.js?v=cccccccccc"', $html);
+        // The address of walker.js itself belongs to the project and stays as configured
+        self::assertStringContainsString('data-walker="/walker.js"', $html);
     }
 }
