@@ -4,19 +4,25 @@ Jede Zeile wird im DDEV (`https://sulu-bundles.ddev.site`) mit dem Consent-Bundl
 und zwar dreimal: **mit Einwilligung**, **ohne Einwilligung** und **nach Widerruf**. Die
 Einwilligungs-Spalte nennt das erwartete Ergebnis für „ohne“ und „nach Widerruf“.
 
-Voraussetzung für die Zeilen mit `walker.js`: Das Glue-Skript dieses Bundles (#23) lädt das
-Skript (Ablauf siehe `consent.md`). Bis dahin sind nur die Spalten *Attribute im HTML*
-prüfbar. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler #n`).
+Voraussetzung für die Zeilen mit `walker.js`: `{{ wsc_elb_loader() }}` im Template und eine Adresse
+von `walker.js` (Admin-Tab oder `walker_url`), Ablauf siehe `consent.md`. Die Ladebedingung lässt
+sich mit einer Attrappe von `walker.js` prüfen (protokolliert nur den `elbLayer`); für die Zeilen mit
+Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler #n`).
 
 ## Gemeinsame Bedingungen (gelten für jede Zeile)
 
 | Prüfung | Erwartung | Stand |
 |---|---|---|
 | Tagging aus (Standard) | HTML identisch mit dem ohne Bundle, keine `data-elb`-Attribute | ok (Unit-Tests, DDEV) |
-| Ohne Einwilligung | kein Request an die Collector-Subdomain, `walker.js` nicht geladen | offen (#23) |
-| Nach Widerruf | ab dem Widerruf keine weiteren Requests an den Collector | offen (#23) |
-| Dienst `walkeros` abgewählt, Analyse akzeptiert | `walker.js` nicht geladen | offen (#23, Consent-Bundle #71) |
+| Erstbesuch ohne Entscheidung | kein `elb`-Aufruf, `walker.js` nicht angefragt | ok (DDEV, Attrappe, 2026-11-13) |
+| Ohne Einwilligung (nur notwendig) | `walker.js` nicht angefragt, `walker consent` mit `false`/`false` | ok (DDEV, Attrappe, 2026-11-13) |
+| Nur Analyse (Dienst `walkeros` fehlt im Banner) | `walker.js` lädt, `analytics: true`, Konsolenwarnung | ok (DDEV, Attrappe, 2026-11-13) |
+| Nur Marketing | `walker.js` lädt, `analytics: false`, `marketing: true` | ok (DDEV, Attrappe, 2026-11-13) |
+| Ohne Einwilligung, echter Stack | kein Request an die Collector-Subdomain | offen |
+| Nach Widerruf | `walker consent` mit `false`/`false` kommt an (ok, DDEV, Attrappe); ab dem Widerruf keine weiteren Requests an den Collector | offen (echter Stack) |
+| Dienst `walkeros` abgewählt, nur Analyse | `walker.js` nicht geladen | offen (DDEV: Dienst `walkeros` fehlt noch in der Datenbank) |
 | Admin / Konsole | kein Tagging, keine Attribute | ok (Unit-Tests) |
+| Admin-Tab „WalkerOS“: Adresse von `walker.js` | speichern, neu laden, ungültige Adresse (z. B. `javascript:`) wird abgelehnt, Admin-Wert vor YAML | offen (Admin-Login; Rangfolge per Unit-Test ok) |
 | Attributwerte | Anführungszeichen, Semikolon, Umlaute brechen das HTML nicht | ok (Unit-Tests) |
 | Datenschutz | keine Formularinhalte, E-Mail-Adressen, Telefonnummern, Namen in Attributen | ok (Unit-Tests, Code-Review) |
 

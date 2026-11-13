@@ -29,6 +29,11 @@ use WSC\SuluWalkerOSBundle\Tagging\AttributeBuilder;
  */
 final class WalkerOSExtension extends AbstractExtension
 {
+    /**
+     * Ablage der Bundle-Skripte nach `assets:install`.
+     */
+    public const ASSET_PATH = '/bundles/wscsuluwalkeros/';
+
     public function __construct(
         private readonly WebspaceTagging $tagging,
         private readonly AttributeBuilder $attributes,
@@ -43,6 +48,7 @@ final class WalkerOSExtension extends AbstractExtension
             new TwigFunction('wsc_elb_globals', $this->globals(...), ['is_safe' => ['html']]),
             new TwigFunction('wsc_elb_entity', $this->entity(...), ['is_safe' => ['html']]),
             new TwigFunction('wsc_elb_action', $this->action(...), ['is_safe' => ['html']]),
+            new TwigFunction('wsc_elb_loader', $this->loader(...), ['is_safe' => ['html']]),
         ];
     }
 
@@ -80,6 +86,37 @@ final class WalkerOSExtension extends AbstractExtension
     public function action(string $action, ?string $event = null): string
     {
         return $this->guard($event, fn (): string => $this->attributes->action($action));
+    }
+
+    /**
+     * Script-Tag für den <head>, das walker.js nach Einwilligung lädt (#23). Gehört hinter
+     * wsc_cookie_consent() des Consent-Bundles, weil es dessen window.wscConsent braucht.
+     * Leer bei abgeschaltetem Tagging oder ohne Adresse von walker.js.
+     */
+    public function loader(): string
+    {
+        $walkerUrl = $this->tagging->walkerUrl();
+        if (null === $walkerUrl) {
+            return '';
+        }
+
+        $attributes = [
+            'src' => self::ASSET_PATH . 'walkeros-consent.js',
+            'data-walker' => $walkerUrl,
+        ];
+        if ($this->tagging->isEnabled('video')) {
+            $attributes['data-video'] = self::ASSET_PATH . 'walkeros-video.js';
+        }
+        if ($this->tagging->isEnabled('user_data')) {
+            $attributes['data-userdata'] = self::ASSET_PATH . 'walkeros-userdata.js';
+        }
+
+        $html = '<script defer';
+        foreach ($attributes as $name => $value) {
+            $html .= ' ' . $name . '="' . \htmlspecialchars($value, \ENT_QUOTES | \ENT_SUBSTITUTE | \ENT_HTML5, 'UTF-8') . '"';
+        }
+
+        return $html . '></script>';
     }
 
     /**

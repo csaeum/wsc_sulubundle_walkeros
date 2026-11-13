@@ -1,6 +1,6 @@
 # Anleitung für Theme-Entwickler
 
-Das Bundle liefert drei Twig-Funktionen. Sie geben fertige, korrekt escapte Attribute aus
+Das Bundle liefert vier Twig-Funktionen. Sie geben fertige, korrekt escapte Ausgaben zurück
 und bei abgeschaltetem Tagging oder Event **nichts**. Die Templates gehören dem Projekt,
 das Bundle überschreibt keines.
 
@@ -9,9 +9,27 @@ das Bundle überschreibt keines.
 | `wsc_elb_globals(extra = {})` | `data-elbglobals="webspace:…;language:…;…"` |
 | `wsc_elb_entity(entity, data = {}, event = null)` | `data-elb="entity" data-elb-entity="k:v;…"` |
 | `wsc_elb_action(action, event = null)` | `data-elbaction="trigger:action"` |
+| `wsc_elb_loader()` | `<script defer src="…/walkeros-consent.js" data-walker="…">` (lädt `walker.js` nach Einwilligung) |
 
 `event` ist der Schalter aus dem Admin-Tab (siehe [events.md](events.md)). Ist er gesetzt,
 prüft die Funktion zusätzlich, ob das Event für den Webspace eingeschaltet ist.
+
+## Loader: einmal, direkt nach dem Consent-Banner
+
+```twig
+    {{ wsc_cookie_consent() }}   {# Consent-Bundle: stellt window.wscConsent bereit #}
+    {{ wsc_elb_loader() }}       {# danach: lädt walker.js erst nach Einwilligung #}
+</body>
+```
+
+Ob im `<head>` oder am Ende des `<body>` ist egal, die Reihenfolge ist Pflicht: Beide Skripte
+laufen mit `defer` in Dokument-Reihenfolge, und der Loader braucht `window.wscConsent`. Steht er
+davor, lädt er nichts und schreibt eine Warnung in die Konsole. Ohne Tagging oder ohne Adresse von `walker.js` (Admin-Tab bzw. `walker_url`) gibt die
+Funktion nichts aus. Ablauf und Ladebedingung: [consent.md](consent.md).
+
+**CSP:** Die Collector-Subdomain muss in `script-src` und `connect-src` erlaubt sein,
+`cdn.walkeros.io` **nicht** (`walker.js` kann sonst über seinen Tag-Mode-Loader Fremdcode
+nachladen).
 
 ## globals: einmal im `<body>`
 

@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace WSC\SuluWalkerOSBundle\DependencyInjection;
 
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
+use Symfony\Component\Config\Definition\Builder\ScalarNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use WSC\SuluWalkerOSBundle\Service\WalkerUrl;
 
 /**
  * Konfigurationsbaum des Bundles.
@@ -113,6 +115,7 @@ final class Configuration implements ConfigurationInterface
                             ->info('Switches the data-elb output on or off.')
                             ->defaultFalse()
                         ->end()
+                        ->append($this->walkerUrlNode())
                         ->append($this->eventsNode(true))
                     ->end()
                 ->end()
@@ -122,6 +125,7 @@ final class Configuration implements ConfigurationInterface
                     ->arrayPrototype()
                         ->children()
                             ->booleanNode('enabled')->defaultNull()->end()
+                            ->append($this->walkerUrlNode())
                             ->append($this->eventsNode(null))
                         ->end()
                     ->end()
@@ -129,6 +133,23 @@ final class Configuration implements ConfigurationInterface
             ->end();
 
         return $treeBuilder;
+    }
+
+    private function walkerUrlNode(): ScalarNodeDefinition
+    {
+        $node = new ScalarNodeDefinition('walker_url');
+        $node
+            ->info('Address of walker.js, e.g. https://collect.example.com/walker.js. Empty: walker.js is not loaded.')
+            ->defaultNull()
+            ->validate()
+                ->ifTrue(static fn (mixed $url): bool => null !== $url && (!\is_string($url) || ('' !== \trim($url) && !WalkerUrl::isAllowed(\trim($url)))))
+                ->thenInvalid('The walker.js URL must be an absolute http(s) URL or an absolute path, got %s.')
+            ->end()
+            ->validate()
+                ->always(static fn (mixed $url): ?string => \is_string($url) ? WalkerUrl::normalize($url) : null)
+            ->end();
+
+        return $node;
     }
 
     private function eventsNode(?bool $default): ArrayNodeDefinition

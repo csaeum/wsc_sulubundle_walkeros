@@ -27,14 +27,17 @@ final class DoctrineTaggingOverridesTest extends TestCase
     {
         $repository = $this->createMock(EntityRepository::class);
         $repository->expects(self::once())->method('findAll')->willReturn([
-            new WebspaceTaggingSettings('example', true, ['video' => false]),
+            new WebspaceTaggingSettings('example', true, ['video' => false], 'https://collect.example.com/walker.js'),
         ]);
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')->willReturn($repository);
 
         $overrides = new DoctrineTaggingOverrides($entityManager);
 
-        self::assertSame(['enabled' => true, 'events' => ['video' => false]], $overrides->find('example'));
+        self::assertSame(
+            ['enabled' => true, 'events' => ['video' => false], 'walker_url' => 'https://collect.example.com/walker.js'],
+            $overrides->find('example'),
+        );
         // The second call and other webspaces do not query again (expects once)
         self::assertNull($overrides->find('other'));
     }

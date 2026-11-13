@@ -15,6 +15,8 @@
     "wsc.walkeros_event_teaser_click": "Teaser click",
     "wsc.walkeros_load_error": "The WalkerOS settings could not be loaded.",
     "wsc.walkeros_save_error": "The WalkerOS settings could not be saved.",
+    "wsc.walkeros_walker_url": "walker.js URL",
+    "wsc.walkeros_walker_url_info": "e.g. https://collect.example.com/walker.js. Empty takes the value from the bundle configuration; if that is empty too, walker.js is not loaded. It only loads after consent to analytics or marketing. Invalid URLs are rejected on saving.",
     "wsc.walkeros_routes_missing": "The admin API routes of the WalkerOS bundle are not imported in the project (see docs/setup.md).",
     "wsc.walkeros_group_content": "Content events",
     "wsc.walkeros_group_shop": "Shop events",

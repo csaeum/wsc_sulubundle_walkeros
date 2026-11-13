@@ -28,6 +28,9 @@ use WSC\SuluWalkerOSBundle\Service\WebspaceTagging;
 use WSC\SuluWalkerOSBundle\Tagging\AttributeBuilder;
 use WSC\SuluWalkerOSBundle\Twig\WalkerOSExtension;
 
+/**
+ * @phpstan-import-type Config from TaggingSettings
+ */
 final class WalkerOSExtensionTest extends TestCase
 {
     /**
@@ -35,7 +38,7 @@ final class WalkerOSExtensionTest extends TestCase
      */
     private function twig(array $config, bool $debug = false, ?LoggerInterface $logger = null, bool $withWebspace = true): Environment
     {
-        /** @var array{defaults: array{enabled: bool, events: array<string, bool|null>}, webspaces: array<string, array{enabled: bool|null, events: array<string, bool|null>}>} $processed */
+        /** @var Config $processed */
         $processed = (new Processor())->processConfiguration(new Configuration(), [$config]);
 
         $webspace = null;
@@ -61,6 +64,7 @@ final class WalkerOSExtensionTest extends TestCase
             'teaser' => '<div {{ wsc_elb_entity("teaser", {title: title}, "teaser_click") }} {{ wsc_elb_action("click", "teaser_click") }}>',
             'bad' => '<div {{ wsc_elb_entity("shopping cart") }}>',
             'unknown' => '<div {{ wsc_elb_action("click", "no_such_event") }}>',
+            'loader' => '{{ wsc_elb_loader() }}',
         ]), ['autoescape' => 'html']);
         $twig->addExtension($extension);
 
@@ -133,5 +137,30 @@ final class WalkerOSExtensionTest extends TestCase
             // Twig wraps the exception thrown inside a function
             self::assertInstanceOf(\InvalidArgumentException::class, $error->getPrevious());
         }
+    }
+
+    public function testLoaderIsEmptyWithoutTaggingOrUrl(): void
+    {
+        self::assertSame('', $this->twig(['defaults' => ['walker_url' => 'https://collect.example.com/walker.js']])->render('loader'));
+        self::assertSame('', $this->twig(['defaults' => ['enabled' => true]])->render('loader'));
+        self::assertSame('', $this->twig(['defaults' => ['enabled' => true, 'walker_url' => 'https://collect.example.com/walker.js']], withWebspace: false)->render('loader'));
+    }
+
+    public function testLoaderRendersDeferredScriptWithEscapedAddresses(): void
+    {
+        $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => 'https://collect.example.com/walker.js?a=1&b=2']])->render('loader');
+
+        self::assertSame(
+            '<script defer src="/bundles/wscsuluwalkeros/walkeros-consent.js" data-walker="https://collect.example.com/walker.js?a=1&amp;b=2" data-video="/bundles/wscsuluwalkeros/walkeros-video.js"></script>',
+            $html,
+        );
+    }
+
+    public function testLoaderPassesTheUserDataScriptOnlyWhenOptedIn(): void
+    {
+        $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'events' => ['video' => false, 'user_data' => true]]])->render('loader');
+
+        self::assertStringContainsString('data-userdata="/bundles/wscsuluwalkeros/walkeros-userdata.js"', $html);
+        self::assertStringNotContainsString('data-video', $html);
     }
 }

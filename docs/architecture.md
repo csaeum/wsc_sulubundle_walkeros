@@ -10,7 +10,7 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
 ## Grundsätze
 
 - **Keine eigene Einwilligung.** Das Consent-Bundle holt sie ein, dieses Bundle liest sie über
-  `window.wscConsent` und lädt `walker.js` erst danach (#23, geplant). Die Abhängigkeit geht
+  `window.wscConsent` und lädt `walker.js` erst danach (#23). Die Abhängigkeit geht
   nur in eine Richtung: Das Consent-Bundle kennt dieses Bundle nicht. Bis 2026-11-12 galt
   „nur Attribute, kein Skript“; Begründung der Änderung in `Projekt.md`.
 - **Twig-Funktionen und Listener statt überschriebener Templates.** Die Templates gehören
@@ -27,6 +27,7 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
 | `Service\TaggingSettings` | Reine Logik: Tagging/Event für einen Webspace-Key an oder aus (Rangfolge siehe unten) |
 | `Service\WebspaceTagging` | Fragt den Webspace der aktuellen Anfrage ab (Sulu-`RequestAnalyzer`). **Einziger Einstiegspunkt** für Twig-Funktionen und Listener |
 | `Service\DoctrineTaggingOverrides` | Liest die Admin-Werte, einmal pro Anfrage. Fehlt die Tabelle, gilt die Konfiguration |
+| `Service\WalkerUrl` | Prüft die Adresse von `walker.js` (absolute http(s)-Adresse oder absoluter Pfad) für Konfiguration und Admin |
 | `Entity\WebspaceTaggingSettings` | Ein Datensatz pro Webspace (Tabelle `wsc_walkeros_webspace_settings`) |
 | `Admin\WebspaceTaggingAdmin` | Tab „WalkerOS" in den Webspace-Einstellungen, Rechte pro Webspace |
 | `Controller\Admin\WebspaceTaggingController` | Admin-API zum Lesen und Speichern (`/admin/api/wsc/webspace-tagging`) |
@@ -35,8 +36,9 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
 | `Tagging\LinkTagger` | Reine HTML-Logik: zeichnet Links auf Sulu-Medien (`file`), fremde Hosts (`link`) und `mailto:`/`tel:` (`contact`) aus. Parser: `Dom\HTMLDocument` (PHP 8.4). Links mit eigenem `data-elb*` bleiben unberührt; ohne Treffer kommt der Text unverändert zurück |
 | `Tagging\ElementTagger` | Zeichnet Elemente per CSS-Regel aus (eingebaut: Akkordeon, Suche; dazu Regeln aus der Konfiguration, Standardregeln in `DefaultRules` für das Tailwind-Theme). Mehrere Regeln am selben Element werden zu einer Aktionsliste zusammengelegt |
 | `EventListener\HtmlTaggingListener` | Parst die Antwort einmal und wendet `LinkTagger` und `ElementTagger` an auf HTML-Antworten der Website (Priorität -64, vor dem Sulu-HTTP-Cache). Bei „aus“ oder Fehlern bleibt die Antwort unverändert |
-| `Twig\WalkerOSExtension` | `wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`; leer bei „aus“, bei Fehlern im Debug eine Exception, live nur ein Log-Eintrag |
+| `Twig\WalkerOSExtension` | `wsc_elb_globals`, `wsc_elb_entity`, `wsc_elb_action`, `wsc_elb_loader` (Script-Tag für `walkeros-consent.js`); leer bei „aus“, bei Fehlern im Debug eine Exception, live nur ein Log-Eintrag |
 | `Resources/js` | React-View des Tabs (drei Zustände je Schalter) |
+| `Resources/public/walkeros-consent.js` | Glue: `elb`-Stub, `window.wscConsent` abonnieren, `elb('walker consent')`, `walker.js` und die Zusatzskripte nach Einwilligung laden (#23, #27) |
 
 ## Rangfolge der Schalter
 

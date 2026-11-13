@@ -7,48 +7,58 @@ Das Consent-Bundle kennt dieses Bundle nicht.
 | Aufgabe | Zuständig |
 |---|---|
 | Einwilligung einholen, Zustand bereitstellen | `wsc_sulubundle_orestbidacookieconsent` (JS-Schnittstelle Version 1, dort `docs/js-api.md`) |
-| Dienst `walkeros` im Banner (Transparenz, einzeln abwählbar) | `wsc_sulubundle_orestbidacookieconsent` #71 (Standard-Datensatz) |
-| `elb`-Stub setzen, `walker.js` nach Zustimmung laden, Consent weitergeben | dieses Bundle, #23 (**geplant**) |
+| Dienst `walkeros` im Banner unter „Analyse“ (Transparenz, einzeln abwählbar) | `wsc_sulubundle_orestbidacookieconsent` ab `v2026-11-4` (#71); Hinweis unter „Marketing“: dort #73 |
+| `elb`-Stub, `walker.js` nach Zustimmung laden, Consent weitergeben | dieses Bundle: `wsc_elb_loader()` und `walkeros-consent.js` (#23) |
 | Attribute am HTML, Video- und User-Data-Skript | dieses Bundle |
 
 **Warum nicht `scriptUrl` oder `wsc_consent_script` des Consent-Bundles:** Die laden je
 Kategorie. `walker.js` soll bei `analytics` **oder** `marketing` laden, und
 `elb('walker consent', …)` muss bei jeder Änderung laufen, auch beim Widerruf.
 
+## Ladebedingung (Entscheidung #27, 2026-11-13)
+
+`walker.js` startet, sobald der Besucher **Analyse oder Marketing** erteilt. Der Dienst `walkeros`
+steht im Banner unter „Analyse“; wählt der Besucher ihn dort ab, zählt die Analyse-Zustimmung für
+walkerOS nicht.
+
+| Zustand | `walker.js` | `elb('walker consent', …)` |
+|---|---|---|
+| Marketing erteilt (mit oder ohne Analyse) | lädt | `marketing: true`, `analytics` wie unten |
+| Nur Analyse, Dienst `walkeros` zugestimmt | lädt | `analytics: true`, `marketing: false` |
+| Nur Analyse, Dienst `walkeros` abgewählt | lädt nicht | beides `false` |
+| weder Analyse noch Marketing | lädt nicht | beides `false` |
+
+Formal: `analytics = categories.analytics && services.walkeros !== false`,
+`marketing = categories.marketing`, laden bei `analytics || marketing`.
+
+- **Warum Marketing allein reicht:** walkerOS beliefert auch Marketing-Ziele (Google Ads, Meta,
+  Pinterest). Der Web-Flow speichert Kennungen bei `analytics` oder `marketing` und prüft
+  `event.consent` je Ziel; bei reiner Marketing-Zustimmung bekommen Analyse-Ziele nichts.
+- **Warum `!== false` statt `=== true`:** Fehlt der Dienst im Banner eines Webspaces (bestehende
+  Installation ohne Nachpflege), entscheidet die Kategorie, mit Warnung in der Konsole. Nur eine
+  ausdrückliche Abwahl verhindert das Laden.
+- **Widerruf nach dem Laden:** `walker.js` bleibt geladen, bekommt aber den neuen Stand; der Flow
+  sendet dann an kein Ziel mehr, dessen Kategorie fehlt. Kennungen im Speicher löscht ein Widerruf
+  laut walkerOS-Doku nicht (offen, Stack `analytics-walkeros` #11).
+
 ## Ablauf
 
-1. Im `<head>` zuerst der `elb`-Stub, damit frühe Aufrufe nicht verloren gehen:
-   `window.elbLayer = window.elbLayer || []; window.elb = window.elb || function () { window.elbLayer.push(arguments); };`
-2. `window.wscConsent.subscribe(fn)` liefert den Zustand, auch den gespeicherten eines
-   wiederkehrenden Besuchers (`reason: 'init'`), und jede Änderung. Vorhanden ist
-   `window.wscConsent` nur, wenn `wsc-consent-api.js` geladen ist; vor dem Zugriff prüfen.
-   `wsc_cookie_consent()` bindet es per `defer` ein, ohne Warteschlange: Das Glue-Skript muss
-   ebenfalls `defer` sein und im Dokument **nach** `wsc_cookie_consent()` stehen.
-3. Erlaubt ist walkerOS, wenn der Dienst `walkeros` zugestimmt ist (`state.services.walkeros`,
-   Besucher können einzelne Dienste einer Kategorie abwählen) **und** `analytics` oder
-   `marketing` erteilt ist. Fehlt der Dienst im Banner, wird nichts geladen (Konsolenwarnung).
-4. `fn` gibt den Stand **immer** weiter, auch mit `false`, nur so kommt ein Widerruf an:
-   `elb('walker consent', { analytics: …, marketing: … })`, bei abgewähltem Dienst beide `false`.
-5. `walker.js` wird **einmalig** geladen, sobald walkerOS erlaubt ist. Sonst geht kein Request
-   an den Collector.
-6. **Danach** werden `walkeros-video.js` und (nur mit `marketing`) `walkeros-userdata.js`
-   geladen, nie vorher.
-
-```js
-// Skizze, Umsetzung in #23
-window.wscConsent && window.wscConsent.subscribe(function (state) {
-    var allowed = state.services.walkeros === true;
-    var consent = {
-        analytics: allowed && state.categories.analytics,
-        marketing: allowed && state.categories.marketing,
-    };
-    elb('walker consent', consent);
-    if ((consent.analytics || consent.marketing) && !window.wscWalkerLoaded) {
-        window.wscWalkerLoaded = true;
-        load(walkerUrl, function () { load('/bundles/wscsuluwalkeros/walkeros-video.js'); });
-    }
-});
-```
+1. Das Theme setzt `{{ wsc_elb_loader() }}` **direkt nach** `{{ wsc_cookie_consent() }}`
+   ([theme.md](theme.md)). Ausgabe: `<script defer src="/bundles/wscsuluwalkeros/walkeros-consent.js"
+   data-walker="…">`, dazu `data-video` bzw. `data-userdata`, wenn die Events `video` bzw.
+   `user_data` eingeschaltet sind. Kein Inline-JavaScript, die Adressen stehen in Attributen.
+2. `walkeros-consent.js` setzt den `elb`-Stub (`window.elbLayer`), damit Aufrufe vor dem Laden von
+   `walker.js` nicht verloren gehen.
+3. `window.wscConsent.subscribe(fn)` liefert den Zustand, auch den gespeicherten eines
+   wiederkehrenden Besuchers (`reason: 'init'`), und jede Änderung. `wsc_cookie_consent()` bindet
+   die Schnittstelle per `defer` ein, ohne Warteschlange; fehlt sie, lädt das Skript nichts und
+   warnt in der Konsole.
+4. `fn` ruft **immer** `elb('walker consent', { analytics, marketing })` auf (Tabelle oben), auch
+   mit `false`, nur so kommt ein Widerruf an.
+5. `walker.js` wird **einmalig** geladen, sobald die Ladebedingung erfüllt ist. Ohne Einwilligung
+   geht kein Request an den Collector. Erstbesucher ohne Entscheidung: nichts passiert.
+6. **Danach** werden `walkeros-video.js` und `walkeros-userdata.js` geladen (falls übergeben),
+   nie vorher. `walkeros-userdata.js` prüft die Marketing-Einwilligung selbst nochmals.
 
 ## Kategorien
 
@@ -65,17 +75,17 @@ passen. `event.consent` reist mit jedem Event, der Server prüft pro Event.
 
 `walkeros-video.js` (Auslieferung nach `bin/console assets:install` unter
 `/bundles/wscsuluwalkeros/walkeros-video.js`) ruft nur `elb()` auf. Es setzt voraus, dass
-`walker.js` und der Stub vorhanden sind, und gehört deshalb in den Ladeschritt **nach**
-`walker.js`. YouTube und Vimeo erscheinen ohnehin erst nach Zustimmung; das Skript wartet auf
+`walker.js` und der Stub vorhanden sind; `walkeros-consent.js` lädt es deshalb erst nach
+`walker.js` (nur bei eingeschaltetem Event `video`). YouTube und Vimeo erscheinen ohnehin erst nach Zustimmung; das Skript wartet auf
 die Adresse des Frames.
 
 ## Skript für Enhanced Conversions
 
 `walkeros-userdata.js` (unter `/bundles/wscsuluwalkeros/walkeros-userdata.js`) wird wie das
-Video-Skript **nach** `walker.js` geladen, aber nur, wenn `marketing` erteilt ist. Es ist nur
-aktiv, wenn der Webspace `user_data` eingeschaltet hat (Opt-in, siehe `events.md`), und prüft
-die Marketing-Einwilligung selbst über `window.wscConsent.has('marketing')` nochmals.
-Mit #23 kommt die Prüfung des Dienstes `walkeros` dazu.
+Video-Skript **nach** `walker.js` geladen, nur wenn der Webspace `user_data` eingeschaltet hat
+(Opt-in, siehe `events.md`). Es sendet nur mit Marketing-Einwilligung und prüft sie selbst über
+`window.wscConsent.has('marketing')`. Den Dienst `walkeros` prüft es nicht: Der steht unter
+„Analyse“, und Marketing allein reicht laut Ladebedingung.
 
 ## Übergang in den Shop
 
@@ -90,9 +100,11 @@ Die Besucher-Kennung reist über die ungecachte Route `/shop-uebergang` dieses B
 - Neuladen mit gespeicherter Einwilligung: `walker.js` lädt wieder (`reason: 'init'`).
 - Widerruf: `elb('walker consent', { analytics: false, marketing: false })`, danach keine
   weiteren Events.
-- Dienst `walkeros` abgewählt, Kategorie `analytics` akzeptiert: kein `walker.js`.
+- Dienst `walkeros` abgewählt, nur Analyse akzeptiert: kein `walker.js`.
+- Nur Marketing akzeptiert: `walker.js` lädt, `event.consent` hat `analytics: false`.
 - Nie dasselbe Ziel doppelt beliefern (walkerOS und derselbe Dienst über die
   Sulu-Analytics-Verwaltung oder ein Theme-Skript).
 
-**Stand:** Die Schnittstelle des Consent-Bundles ist geprüft (2026-11-13, Version 1 mit
-`services`). Der Echtlauf mit `walker.js` und Collector steht aus, bis #23 umgesetzt ist.
+**Stand:** Umgesetzt in #23. Die Ladebedingung ist mit Node gegen die Tabelle oben geprüft, die
+Twig-Ausgabe per PHPUnit. Der Echtlauf im DDEV mit Consent-Bundle `v2026-11-4`, `walker.js` und
+Collector steht aus (`testmatrix.md`).
