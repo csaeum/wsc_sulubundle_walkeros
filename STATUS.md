@@ -17,7 +17,7 @@
 - `walkeros-consent.js` (#23): `elb`-Stub, `window.wscConsent` abonnieren, `elb('walker consent', …)` bei jeder Änderung, `walker.js` nach Einwilligung laden.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **#23 Rest:** Admin-Tab „WalkerOS“ im Browser prüfen (Adresse speichern, ungültige abgelehnt; Admin-Login macht Christian). Im DDEV fehlt der Dienst `walkeros` in der Datenbank (der Standard-Import läuft nur auf leere Tabellen): im Admin anlegen und dem Webspace `website` zuordnen, dann „Dienst abgewählt“ prüfen. Den Echtlauf mit dem Stack statt der Attrappe `public/walkeros-test/walker.js`.
+1. **#23 Rest:** Admin-Tab „WalkerOS“ im Browser prüfen (Adresse speichern, ungültige abgelehnt; Admin-Login macht Christian). Den Echtlauf mit dem Stack statt der Attrappe `public/walkeros-test/walker.js`.
 2. Danach #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf, Dienst abgewählt), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
 3. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
 4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.

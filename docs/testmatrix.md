@@ -20,7 +20,7 @@ Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzt
 | Nur Marketing | `walker.js` lädt, `analytics: false`, `marketing: true` | ok (DDEV, Attrappe, 2026-11-13) |
 | Ohne Einwilligung, echter Stack | kein Request an die Collector-Subdomain | offen |
 | Nach Widerruf | `walker consent` mit `false`/`false` kommt an (ok, DDEV, Attrappe); ab dem Widerruf keine weiteren Requests an den Collector | offen (echter Stack) |
-| Dienst `walkeros` abgewählt, nur Analyse | `walker.js` nicht geladen | offen (DDEV: Dienst `walkeros` fehlt noch in der Datenbank) |
+| Dienst `walkeros` abgewählt, nur Analyse | `walker.js` nicht geladen, `walker consent` mit `false`/`false`, auch nach Neuladen (`init`) | ok (DDEV, Consent-Bundle `v2026-11-4`, Attrappe, 2026-11-13) |
 | Admin / Konsole | kein Tagging, keine Attribute | ok (Unit-Tests) |
 | Admin-Tab „WalkerOS“: Adresse von `walker.js` | speichern, neu laden, ungültige Adresse (z. B. `javascript:`) wird abgelehnt, Admin-Wert vor YAML | offen (Admin-Login; Rangfolge per Unit-Test ok) |
 | Attributwerte | Anführungszeichen, Semikolon, Umlaute brechen das HTML nicht | ok (Unit-Tests) |
