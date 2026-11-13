@@ -161,7 +161,7 @@
             if (!iframe.contentWindow) {
                 return;
             }
-            ['play', 'timeupdate', 'finish'].forEach(function (name) {
+            ['play', 'timeupdate', 'playProgress', 'finish'].forEach(function (name) {
                 iframe.contentWindow.postMessage(JSON.stringify({ method: 'addEventListener', value: name }), 'https://player.vimeo.com');
             });
         }
@@ -178,7 +178,7 @@
                 subscribe();
             } else if (message.event === 'play') {
                 tracker.play();
-            } else if (message.event === 'timeupdate' && message.data) {
+            } else if ((message.event === 'timeupdate' || message.event === 'playProgress') && message.data) {
                 tracker.progress(message.data.percent * 100);
             } else if (message.event === 'finish') {
                 tracker.ended();

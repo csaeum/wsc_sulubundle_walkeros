@@ -34,7 +34,7 @@
     {% if app.request.method == 'POST' and app.request.request.get('art') == 'newsletter' %}
         <div class="newsletter-success">Danke für die Anmeldung.</div>
     {% elseif app.request.method == 'POST' %}
-        <div class="iw-form-success">Danke, Ihre Nachricht wurde gesendet.</div>
+        {% include '@ItechWorldSuluTailwindTheme/forms/_success.html.twig' with {text: 'Danke, Ihre Nachricht wurde gesendet.'} %}
     {% endif %}
     <form id="t-form" action="/walkeros-testseite" method="post">
         <input type="hidden" name="art" value="kontakt">
@@ -52,5 +52,7 @@
     <a id="t-teaser" class="iw-article-card" href="#artikel"><h3 class="iw-article-card__title">Neuer Artikel</h3></a>
 
     <iframe id="t-youtube" width="320" height="180" src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" title="YouTube"></iframe>
+    <iframe id="t-vimeo" width="320" height="180" src="https://player.vimeo.com/video/1084537" title="Vimeo"></iframe>
+    <video id="t-file" width="320" height="180" controls muted src="/walkeros-test/test.mp4"></video>
 </section>
 {% endblock %}

@@ -34,7 +34,7 @@ Die Events dieser Tabelle laufen im DDEV über eine Testseite mit allen Elemente
 |---|---|---|---|---|
 | (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | ok (Testseite, Stack lokal, 2026-11-13: `page view` mit `globals` `webspace` und `language`, dazu `session start`) |
 | `search` | Suchergebnisseite | `?search=Begriff` laden | `search view` mit `term`, **nicht** bei leerem Feld | ok (Testseite, Stack lokal, 2026-11-13: `search view` mit `term` inkl. Sonderzeichen, ohne Suchbegriff kein Event) |
-| `form_submit` | Seite mit Formular | Formular absenden, Bestätigung erscheint | `form submit` ohne Feldinhalte | ok (Testseite, Stack lokal, 2026-11-13: `form submit` mit Erfolgsbox `.iw-form-success`, ohne Feldinhalte; echtes Sulu-FormBundle-Formular steht aus) |
+| `form_submit` | Seite mit Formular | Formular absenden, Bestätigung erscheint | `form submit` ohne Feldinhalte | ok (Testseite, Stack lokal, 2026-11-13: `form submit` mit Erfolgsbox `.iw-form-success`, ohne Feldinhalte; echtes Sulu-FormBundle-Formular steht aus) (2026-11-13 auch mit der echten Erfolgsbox des Tailwind-Themes `forms/_success.html.twig`; das Paket des Sulu-FormBundle ist im DDEV nicht installiert, siehe STATUS) |
 | `newsletter_signup` | Seite mit Projektregel | Anmeldung absenden | `newsletter signup` | ok (Testseite, Stack lokal, 2026-11-13: `newsletter signup` nach Projektregel) |
 | `file_download` | Seite mit Sulu-Medienlink | Link klicken | `file download` mit `name`, `type`, `id` | ok (Testseite, Stack lokal, 2026-11-13: `file download` mit `name`, `type`, `id`) |
 | `link_outbound` | Seite mit externem Link | Link klicken | `link outbound` mit `host`, ohne Pfad und Query | ok (Testseite, Stack lokal, 2026-11-13: `link outbound` nur `host`, Pfad und Query fehlen) |
@@ -44,7 +44,7 @@ Die Events dieser Tabelle laufen im DDEV über eine Testseite mit allen Elemente
 | `cta_click` | Seite mit Button | Button klicken | `cta click` mit `name` | ok (Testseite, Stack lokal, 2026-11-13: `cta click` mit `name`) |
 | `teaser_click` | Seite mit Teaser | Teaser klicken | `teaser click` mit `name` | ok (Testseite, Stack lokal, 2026-11-13: `teaser click` mit `name`) |
 | `teaser_impression` | Seite mit Teaser | Teaser in den Sichtbereich scrollen | `teaser visible`, je Teaser einmal | ok (Testseite, Stack lokal, 2026-11-13: `teaser visible` einmal) |
-| `video` | Seite mit YouTube, Vimeo, Datei-Video | abspielen, bis 25/50/75 %, Ende | `video start`, `progress` mit `percent`, `complete` | `video start` ok (echter YouTube-Player, Testseite, Stack lokal, 2026-11-13); `progress` und `complete` offen: lassen sich nicht automatisiert auslösen, bitte einmal von Hand bis zum Ende abspielen; Vimeo und Datei-Video offen |
+| `video` | Seite mit YouTube, Vimeo, Datei-Video | abspielen, bis 25/50/75 %, Ende | `video start`, `progress` mit `percent`, `complete` | ok (Testseite, Stack lokal, echtes Matomo, 2026-11-13: Datei-Video, YouTube und Vimeo liefern `start`, `progress` 25/50/75 und `complete`; Abspielen per Klick auf den Player, Springen per `postMessage`). Dabei Fehler gefunden und behoben: Vimeo meldet den Fortschritt als `playProgress`, das Skript wertete nur `timeupdate` aus |
 | `page_scroll` | lange Seite | bis ans Ende scrollen | `page scroll_25` bis `scroll_100`, je Stufe einmal | ok (Stack lokal, 2026-11-13, nach #32: je Stufe ein Event beim Erreichen) |
 | `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | ok (Stack lokal, 2026-11-13, nach #32: 15,0 s / 30,0 s / 60,4 s, je einmal) |
 | `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | ok (Testseite, Stack lokal, 2026-11-13: `accordion toggle` mit `name`) |
@@ -58,10 +58,23 @@ Die Events dieser Tabelle laufen im DDEV über eine Testseite mit allen Elemente
 | Prüfung | Erwartung | Stand |
 |---|---|---|
 | Einzelnes Event im Admin-Tab „WalkerOS“ aus | nur dieses Event verschwindet, die anderen bleiben | ok (DDEV, „Reading depth“ aus: Verweildauer bleibt) |
-| Webspace A an, Webspace B aus | B ohne Attribute | offen |
+| Webspace A an, Webspace B aus | B ohne Attribute | ok (DDEV, 2026-11-13: zweiter Webspace `website_b` auf `b.sulu-bundles.ddev.site`; A 37 `data-elb` mit `webspace:website`, B ohne Attribute und ohne Loader; B per YAML an: `webspace:website_b`) |
 | Reihenfolge der Einstellungen | Admin-Datenbank vor YAML-Webspace vor YAML-Standard | ok (Unit-Tests) |
 | Sulu-HTTP-Cache (nicht Dev) | zweiter Aufruf liefert dasselbe ausgezeichnete HTML | ok (DDEV `prod`, `Age` > 0, HTML identisch) |
 | Speichern im Admin-Tab „WalkerOS“ (nicht Dev) | gecachte Seiten fallen sofort aus dem Cache, nächster Aufruf zeigt die neue Einstellung | ok (DDEV `prod`, `Age` 0 nach dem Speichern) |
+
+## Echtlauf mit Matomo (lokal)
+
+Stack und Matomo laufen lokal (`docs/lokal.md` im Stack-Repo). Geprüft am 2026-11-13 im Browser auf der Testseite, gelesen aus Matomo Live (Site 12):
+
+| Prüfung | Erwartung | Stand |
+|---|---|---|
+| Alle Events der Tabelle „Events“ | je ein Ereignis in Matomo mit Kategorie, Aktion und Name | ok (CTA, Accordion, Share, Teaser click/visible, Contact mail/tel, Download pdf mit Dateiname, Search query, Form submit, Newsletter signup, Scroll 25–100, Engagement 15/30/60, Video start/progress/complete) |
+| Externer Link | Outlink nur mit Host | ok (`https://example.org`, ohne Pfad und Query) |
+| Link auf `internal_hosts` und Shop-Übergang | kein Event | ok |
+| Seitenaufrufe | ein `page view` je Seite, keine Doppelzählung durch die Suche | ok (die Seite mit `?search=` zählt Matomo als einen Suchaufruf, dazu das Ereignis `Search`) |
+| Widerruf der Einwilligung | danach kein Event mehr in Matomo | ok (nach `acceptCategory([])` kein Klick, kein Akkordeon, keine weitere Verweildauerstufe über 80 s) |
+| Fremde Herkunft, Event ohne `analytics` | erreicht Matomo nicht | ok (Stack-Test, PR #13 im Stack-Repo) |
 
 ## Doppelte Belieferung
 
