@@ -19,7 +19,7 @@
 **Nächste Schritte (in dieser Reihenfolge):**
 1. **Matomo (Stack #10):** Im lokalen Echtlauf (DDEV `sulu-bundles` + DDEV `matomo` + Stack, Beschreibung im Stack-Repo `docs/lokal.md`) kommen `page view`, `cta click`, Akkordeon, Lesetiefe und Verweildauer aus der Testseite im Browser in Matomo an. Live (`ironman`) kam am 2026-11-13 nur ein Test-`page view` an; Christian deployt den aktuellen Stack-`main`, danach erneut prüfen. Der Live-Collector nimmt die DDEV-Herkunft nicht an, DDEV-Tests laufen deshalb gegen den lokalen Stack.
 2. Abhängigkeit außerhalb dieses Repos: Die Mappings der Events im Ziel-System (Matomo usw.) entstehen im Stack-Repo `Docker-Stacks/analytics-walkeros` (dort #10), nicht hier.
-3. Alle Zeilen der Testmatrix sind bestanden: Video (Datei, YouTube, Vimeo) alle bestanden, auch das echte Sulu-FormBundle-Formular und der zweite Webspace; offen für #5 ist nur der Abschluss mit Christian).
+3. Alle Zeilen der Testmatrix sind bestanden (Videos Datei, YouTube und Vimeo, echtes Sulu-FormBundle-Formular, zweiter Webspace). #5 kann geschlossen werden.
 4. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
 5. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
 6. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
