@@ -100,4 +100,4 @@ Geprüft im DDEV mit dem lokalen Stack, GA4-Test-Property und Testseite `/walker
 | Widerruf (nur notwendige Cookies) | kein weiteres Event an GA4 | ok |
 | Danach nur Analyse erteilt | GA4 läuft wieder | ok |
 | Webspace ohne ID | Adresse ohne Parameter, gtag lädt nicht, kein Event | ok |
-| Tab im Admin (Feld „GA4-Mess-ID“, Speichern, ungültige ID abgelehnt) | Wert gespeichert, Fehlermeldung bei `UA-…` | offen (Login nötig) |
+| Tab im Admin (Feld „GA4-Mess-ID“, Speichern, ungültige ID abgelehnt) | Wert gespeichert und in Großbuchstaben normalisiert, Fehlermeldung bei `UA-…` | ok |
