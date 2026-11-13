@@ -19,7 +19,8 @@
  * count for walkerOS. A missing service (banner without the entry) does not block, but warns.
  *
  * elb('walker consent', ...) is called on every state, also with false, so a withdrawal reaches
- * walkerOS. The bundle scripts for videos and enhanced conversions load after walker.js. It also
+ * walkerOS (key "ga4": analytics consent and a GA4 measurement ID in data-ga4, which is appended to the
+ * walker.js address as ?ga4=). The bundle scripts for videos and enhanced conversions load after walker.js. It also
  * positions the scroll markers of "page_scroll" (#32).
  */
 (function (root) {
@@ -41,6 +42,40 @@
             marketing: categories.marketing === true,
             serviceMissing: serviceMissing,
         };
+    }
+
+    /**
+     * Appends the GA4 measurement ID to the walker.js address; the stack puts it into the script (nginx).
+     * Anything that does not look like an ID is ignored, so the parameter never carries free text.
+     *
+     * @param {string} url
+     * @param {string|null} id
+     * @returns {string}
+     */
+    function isGa4Id(id) {
+        return typeof id === 'string' && /^G-[A-Z0-9]{4,20}$/.test(id);
+    }
+
+    function withGa4(url, id) {
+        return withParam(url, 'ga4', isGa4Id(id) ? id : null);
+    }
+
+    /**
+     * Pixel ID of Meta or tag ID of Pinterest: digits only, like the stack accepts them.
+     *
+     * @param {string|null} id
+     * @returns {boolean}
+     */
+    function isNumericId(id) {
+        return typeof id === 'string' && /^[0-9]{5,20}$/.test(id);
+    }
+
+    function withParam(url, name, value) {
+        if (!value) {
+            return url;
+        }
+
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + name + '=' + encodeURIComponent(value);
     }
 
     /**
@@ -118,6 +153,15 @@
         if (!walkerUrl) {
             return;
         }
+        var ga4 = element.getAttribute('data-ga4');
+        var hasGa4 = isGa4Id(ga4);
+        walkerUrl = withGa4(walkerUrl, ga4);
+        var meta = element.getAttribute('data-meta');
+        var pinterest = element.getAttribute('data-pinterest');
+        var hasMeta = isNumericId(meta);
+        var hasPinterest = isNumericId(pinterest);
+        walkerUrl = withParam(walkerUrl, 'meta', hasMeta ? meta : null);
+        walkerUrl = withParam(walkerUrl, 'pinterest', hasPinterest ? pinterest : null);
 
         // Before walker.js registers the elements, so the markers already have their size
         placeScrollMarkers(root.document);
@@ -145,7 +189,15 @@
                 root.console.warn('WSC WalkerOS: the banner has no service "' + SERVICE + '", analytics consent counts for walkerOS.');
             }
 
-            root.elb('walker consent', { analytics: consent.analytics, marketing: consent.marketing });
+            // ga4 is the switch of the GA4 target in the stack: analytics consent and a measurement ID for this webspace
+            // meta and pinterest likewise: marketing consent and an ID for this webspace
+            root.elb('walker consent', {
+                analytics: consent.analytics,
+                marketing: consent.marketing,
+                ga4: consent.analytics && hasGa4,
+                meta: consent.marketing && hasMeta,
+                pinterest: consent.marketing && hasPinterest,
+            });
 
             if (loaded || !(consent.analytics || consent.marketing)) {
                 return;
@@ -162,7 +214,7 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { decide: decide, markerTop: markerTop };
+        module.exports = { decide: decide, markerTop: markerTop, withGa4: withGa4, withParam: withParam, isNumericId: isNumericId };
     } else if (root.document) {
         init(root.document.currentScript);
     }

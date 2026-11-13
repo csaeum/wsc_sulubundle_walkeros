@@ -142,6 +142,57 @@ final class TaggingSettingsTest extends TestCase
         $this->settings(['webspaces' => ['example' => ['walker_url' => 'javascript:alert(1)']]]);
     }
 
+    public function testGa4MeasurementIdInheritsAndNeedsTagging(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true, 'ga4_measurement_id' => ' g-abcd1234 '],
+            'webspaces' => [
+                'shop' => ['ga4_measurement_id' => 'G-SHOP9999'],
+                'off' => ['enabled' => false],
+            ],
+        ]);
+
+        self::assertSame('G-ABCD1234', $settings->ga4MeasurementId('example'));
+        self::assertSame('G-SHOP9999', $settings->ga4MeasurementId('shop'));
+        self::assertNull($settings->ga4MeasurementId('off'));
+    }
+
+    public function testMetaAndPinterestIdsInheritAndNeedTagging(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true, 'meta_pixel_id' => ' 1349349437215794 ', 'pinterest_tag_id' => '2613987920559'],
+            'webspaces' => [
+                'shop' => ['meta_pixel_id' => '99999999'],
+                'off' => ['enabled' => false],
+            ],
+        ]);
+
+        self::assertSame('1349349437215794', $settings->metaPixelId('example'));
+        self::assertSame('99999999', $settings->metaPixelId('shop'));
+        self::assertSame('2613987920559', $settings->pinterestTagId('shop'));
+        self::assertNull($settings->metaPixelId('off'));
+        self::assertNull($settings->pinterestTagId('off'));
+    }
+
+    public function testInvalidMetaPixelIdIsRejectedInTheConfiguration(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->settings(['webspaces' => ['example' => ['meta_pixel_id' => '1"><script>']]]);
+    }
+
+    public function testWithoutGa4MeasurementIdNothingIsServed(): void
+    {
+        self::assertNull($this->settings(['defaults' => ['enabled' => true]])->ga4MeasurementId('example'));
+    }
+
+    public function testInvalidGa4MeasurementIdIsRejectedInTheConfiguration(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->settings(['webspaces' => ['example' => ['ga4_measurement_id' => 'G-1"><script>']]]);
+    }
+
     public function testEventsAreTheUniqueUnionOfAllGroups(): void
     {
         // Read via reflection so that the check is not decided at analysis time

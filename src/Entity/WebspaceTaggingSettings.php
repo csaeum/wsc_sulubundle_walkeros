@@ -34,6 +34,9 @@ class WebspaceTaggingSettings
         private ?bool $enabled = null,
         private array $events = [],
         private ?string $walkerUrl = null,
+        private ?string $ga4MeasurementId = null,
+        private ?string $metaPixelId = null,
+        private ?string $pinterestTagId = null,
     ) {
     }
 
@@ -88,6 +91,51 @@ class WebspaceTaggingSettings
     public function setWalkerUrl(?string $walkerUrl): static
     {
         $this->walkerUrl = $walkerUrl;
+
+        return $this;
+    }
+
+    /**
+     * GA4-Mess-ID (G-…), null erbt die Bundle-Konfiguration.
+     */
+    public function getGa4MeasurementId(): ?string
+    {
+        return $this->ga4MeasurementId;
+    }
+
+    public function setGa4MeasurementId(?string $ga4MeasurementId): static
+    {
+        $this->ga4MeasurementId = $ga4MeasurementId;
+
+        return $this;
+    }
+
+    /**
+     * Pixel-ID von Meta, null erbt die Bundle-Konfiguration.
+     */
+    public function getMetaPixelId(): ?string
+    {
+        return $this->metaPixelId;
+    }
+
+    public function setMetaPixelId(?string $metaPixelId): static
+    {
+        $this->metaPixelId = $metaPixelId;
+
+        return $this;
+    }
+
+    /**
+     * Tag-ID von Pinterest, null erbt die Bundle-Konfiguration.
+     */
+    public function getPinterestTagId(): ?string
+    {
+        return $this->pinterestTagId;
+    }
+
+    public function setPinterestTagId(?string $pinterestTagId): static
+    {
+        $this->pinterestTagId = $pinterestTagId;
 
         return $this;
     }

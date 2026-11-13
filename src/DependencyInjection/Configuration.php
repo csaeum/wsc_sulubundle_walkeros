@@ -17,6 +17,8 @@ use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\ScalarNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use WSC\SuluWalkerOSBundle\Service\Ga4MeasurementId;
+use WSC\SuluWalkerOSBundle\Service\NumericTagId;
 use WSC\SuluWalkerOSBundle\Service\WalkerUrl;
 
 /**
@@ -134,6 +136,9 @@ final class Configuration implements ConfigurationInterface
                             ->defaultFalse()
                         ->end()
                         ->append($this->walkerUrlNode())
+                            ->append($this->ga4MeasurementIdNode())
+                            ->append($this->numericIdNode('meta_pixel_id', 'Meta pixel ID'))
+                            ->append($this->numericIdNode('pinterest_tag_id', 'Pinterest tag ID'))
                         ->append($this->eventsNode(true))
                     ->end()
                 ->end()
@@ -144,6 +149,9 @@ final class Configuration implements ConfigurationInterface
                         ->children()
                             ->booleanNode('enabled')->defaultNull()->end()
                             ->append($this->walkerUrlNode())
+                            ->append($this->ga4MeasurementIdNode())
+                            ->append($this->numericIdNode('meta_pixel_id', 'Meta pixel ID'))
+                            ->append($this->numericIdNode('pinterest_tag_id', 'Pinterest tag ID'))
                             ->append($this->eventsNode(null))
                         ->end()
                     ->end()
@@ -165,6 +173,40 @@ final class Configuration implements ConfigurationInterface
             ->end()
             ->validate()
                 ->always(static fn (mixed $url): ?string => \is_string($url) ? WalkerUrl::normalize($url) : null)
+            ->end();
+
+        return $node;
+    }
+
+    private function ga4MeasurementIdNode(): ScalarNodeDefinition
+    {
+        $node = new ScalarNodeDefinition('ga4_measurement_id');
+        $node
+            ->info('GA4 measurement ID, e.g. G-XXXXXXXXXX. Empty: GA4 is not served for this webspace.')
+            ->defaultNull()
+            ->validate()
+                ->ifTrue(static fn (mixed $id): bool => null !== $id && (!\is_string($id) || ('' !== \trim($id) && !Ga4MeasurementId::isValid(\strtoupper(\trim($id))))))
+                ->thenInvalid('The GA4 measurement ID must look like G-XXXXXXXXXX, got %s.')
+            ->end()
+            ->validate()
+                ->always(static fn (mixed $id): ?string => \is_string($id) ? Ga4MeasurementId::normalize($id) : null)
+            ->end();
+
+        return $node;
+    }
+
+    private function numericIdNode(string $name, string $label): ScalarNodeDefinition
+    {
+        $node = new ScalarNodeDefinition($name);
+        $node
+            ->info(\sprintf('%s, 5 to 20 digits. Empty: the target is not served for this webspace.', $label))
+            ->defaultNull()
+            ->validate()
+                ->ifTrue(static fn (mixed $id): bool => null !== $id && (!\is_string($id) || ('' !== \trim($id) && !NumericTagId::isValid(\trim($id)))))
+                ->thenInvalid(\sprintf('The %s must consist of 5 to 20 digits, got %%s.', $label))
+            ->end()
+            ->validate()
+                ->always(static fn (mixed $id): ?string => \is_string($id) ? NumericTagId::normalize($id, $label) : null)
             ->end();
 
         return $node;

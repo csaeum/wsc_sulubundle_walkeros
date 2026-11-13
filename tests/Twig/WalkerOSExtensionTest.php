@@ -158,6 +158,23 @@ final class WalkerOSExtensionTest extends TestCase
         );
     }
 
+    public function testLoaderCarriesTheMetaAndPinterestIds(): void
+    {
+        $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'meta_pixel_id' => '1349349437215794', 'pinterest_tag_id' => '2613987920559']])->render('loader');
+
+        self::assertStringContainsString('data-meta="1349349437215794"', $html);
+        self::assertStringContainsString('data-pinterest="2613987920559"', $html);
+        self::assertStringNotContainsString('data-meta', $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js']])->render('loader'));
+    }
+
+    public function testLoaderCarriesTheGa4MeasurementId(): void
+    {
+        $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'ga4_measurement_id' => 'G-ABCD1234']])->render('loader');
+
+        self::assertStringContainsString('data-ga4="G-ABCD1234"', $html);
+        self::assertStringNotContainsString('data-ga4', $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js']])->render('loader'));
+    }
+
     public function testLoaderPassesTheUserDataScriptOnlyWhenOptedIn(): void
     {
         $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'events' => ['video' => false, 'user_data' => true]]])->render('loader');
