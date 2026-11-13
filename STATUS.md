@@ -17,7 +17,7 @@
 - `walkeros-consent.js` (#23): `elb`-Stub, `window.wscConsent` abonnieren, `elb('walker consent', …)` bei jeder Änderung, `walker.js` nach Einwilligung laden.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **Matomo live (Stack #10):** Ein Test-`page view` kam am 2026-11-13 in Site 12 an (Einwilligung greift). `cta click` kam nicht an, vermutlich läuft auf dem Server noch ein `flow.json` ohne das neue Mapping; Christian prüft den Stand auf `server-erde`, danach Test wiederholen. Die DDEV-Herkunft nimmt der Live-Collector nicht an (nur die echte Website-Domain).
+1. **Matomo (Stack #10):** Im lokalen Echtlauf (DDEV `sulu-bundles` + DDEV `matomo` + Stack, Beschreibung im Stack-Repo `docs/lokal.md`) kommen `page view`, `cta click`, Akkordeon, Lesetiefe und Verweildauer aus der Testseite im Browser in Matomo an. Live (`ironman`) kam am 2026-11-13 nur ein Test-`page view` an; Christian deployt den aktuellen Stack-`main`, danach erneut prüfen. Der Live-Collector nimmt die DDEV-Herkunft nicht an, DDEV-Tests laufen deshalb gegen den lokalen Stack.
 2. Abhängigkeit außerhalb dieses Repos: Die Mappings der Events im Ziel-System (Matomo usw.) entstehen im Stack-Repo `Docker-Stacks/analytics-walkeros` (dort #10), nicht hier.
 3. Offene Zeilen der Testmatrix: Video `progress`/`complete` (von Hand abspielen), Vimeo und Datei-Video, echtes Sulu-FormBundle-Formular, zweiter Webspace.
 4. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
