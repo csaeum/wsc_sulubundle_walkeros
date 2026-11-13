@@ -76,7 +76,7 @@ Kundennummern, Gutschein-Freitext).
 | Produkt: `position` | Zahl | `3` | Platz in der Liste, ab 1 |
 | `step` | Text | `shipping` | `address` ist `order start`; `shipping`, `payment`, `confirm` |
 | `method` | Text | `dhl` | Code der gewählten Versand- oder Zahlungsart, nicht die Bezeichnung |
-| `id` (Bestellung) | Text | `000000123` | Bestellnummer, dieselbe im Browser- und im Server-Event |
+| `id` (Bestellung) | Text | `SO-000000123` | Bestellnummer, dieselbe im Browser- und im Server-Event. **Muss ein Nicht-Ziffern-Zeichen enthalten:** `walker.js` wandelt reine Ziffern in eine Zahl um, aus `000000123` wird `123` (im Echtlauf gefunden), und die Nummer passt dann nicht mehr zum Server-Event |
 | `value`, `tax`, `shipping` | Zahl | `119.90` | Summe, Steuer, Versand |
 | `coupon` | Text | `SOMMER10` | Gutschein-**Code**, nur wenn gültig |
 | Positionen | Entität `product` | – | je Position ein verschachteltes `product` mit den Feldern oben |

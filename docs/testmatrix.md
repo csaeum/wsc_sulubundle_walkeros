@@ -11,6 +11,8 @@ Collector-Log braucht es den echten Stack.
 
 Die Events dieser Tabelle laufen im DDEV über eine Testseite mit allen Elementen (`/walkeros-testseite`), Vorlage und Route in `docs/testseite.html.twig.txt` und `docs/testseite-route.yaml.txt` (nur Testprojekt, nicht Teil des Pakets). Ein kleiner Spion in der Seite merkt sich die per `sendBeacon` gesendeten Events in `sessionStorage`, damit man Nutzdaten auch über Seitenwechsel hinweg lesen kann, denn der Demo-Logger des Stacks zeigt nur Name und Titel. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler #n`).
 
+Die Shop-Events (Katalog in `docs/events.md`) prüft die Testseite `/walkeros-shop` mit von Hand gesetzten Attributen, Vorlage und Route in `docs/testseite-shop.html.twig.txt` und `docs/testseite-shop-route.yaml.txt`. Jede Gruppe löst per Klick aus. Geprüft gegen das GA4-Ziel des Stacks (Stack-PR #16): alle Events kommen mit Positionen und Summen an, `cart checkout` und `checkout step` gehen bewusst nicht an GA4. Gefunden: Bestellnummern aus reinen Ziffern verlieren führende Nullen.
+
 ## Gemeinsame Bedingungen (gelten für jede Zeile)
 
 | Prüfung | Erwartung | Stand |

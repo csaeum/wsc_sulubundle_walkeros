@@ -1,0 +1,6 @@
+# Nur DDEV-Testprojekt: Testseite für die Shop-Events (nicht im Bundle-Repo)
+walkeros_shop:
+    path: /walkeros-shop
+    controller: Symfony\Bundle\FrameworkBundle\Controller\TemplateController
+    defaults:
+        template: walkeros-test/shop.html.twig
