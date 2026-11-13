@@ -55,7 +55,7 @@ wsc_walkeros_admin_api:
 ```
 
 Die Tabelle für die Admin-Schalter legen die Migrationen an: `bin/console doctrine:migrations:migrate`
-(auch nach einem Update, z. B. die Spalten `walker_url`, `ga4_measurement_id`, `meta_pixel_id` und `pinterest_tag_id`).
+(auch nach einem Update, z. B. die Spalten `walker_url`, `ga4_measurement_id`, `meta_pixel_id`, `pinterest_tag_id`, `meta_server` und `pinterest_server`).
 Das Admin-JS wird wie bei anderen Sulu-Bundles eingebunden, Schritte in [docs/setup.md](docs/setup.md).
 
 ## Schalter pro Webspace
@@ -77,6 +77,8 @@ wsc_sulu_walkeros:
         ga4_measurement_id: ~   # GA4-Mess-ID, z. B. G-XXXXXXXXXX (leer: GA4 wird für den Webspace nicht bedient)
         meta_pixel_id: ~        # Pixel-ID von Meta, nur Ziffern (leer: Meta wird nicht bedient)
         pinterest_tag_id: ~     # Tag-ID von Pinterest, nur Ziffern (leer: Pinterest wird nicht bedient)
+        meta_server: false      # Meta serverseitig (Conversions API) senden, auch ohne Pixel-ID im Browser
+        pinterest_server: false # Pinterest serverseitig senden, auch ohne Tag-ID im Browser
         events:                 # alle Events sind an, sobald das Tagging an ist (außer Opt-in "user_data")
             page_scroll: true
     default_rules: true         # fertige Regeln für das Tailwind-Theme
@@ -117,6 +119,12 @@ sie stehen im Stack (`.env.local`). Im Admin-Tab lässt sich die ID je Webspace 
 der Loader hängt sie als `?meta=` und `?pinterest=` an die Adresse von `walker.js`. Beide Ziele laufen nur mit
 Einwilligung in Marketing (Schlüssel `meta` und `pinterest`). Auch diese IDs sind öffentlich; Tokens für
 die Conversions API gehören in den Stack.
+
+`meta_server` und `pinterest_server` schalten den **Serverweg** (Conversions API über den Collector im Stack, siehe
+`docs/capi.md` dort) je Webspace ein, **unabhängig von der ID**: Mit ID und Schalter laufen Browser und Server parallel (die Event-ID führt
+beide zusammen), nur mit dem Schalter und ohne ID läuft ausschließlich der Serverweg, der Browser lädt dann weder `fbq` noch `pintrk`.
+Beide brauchen Marketing-Einwilligung (Schlüssel `metaServer`, `pinterestServer`). Im reinen Serverweg setzt das Skript mit Marketing-Einwilligung
+die Cookies `_fbc`, `_fbp` und `_epik` selbst (90 Tage, auf der Elterndomain des Collectors), damit die Klick-Kennung beim späteren Kauf noch da ist.
 
 `internal_hosts` (Liste) nennt eigene Hosts neben dem aktuellen, z. B. eine Shop-Domain
 (Platzhalter `shop.example.com`); Links dorthin gelten nicht als externe Links.

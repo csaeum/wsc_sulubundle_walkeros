@@ -78,6 +78,84 @@
         return url + (url.indexOf('?') === -1 ? '?' : '&') + name + '=' + encodeURIComponent(value);
     }
 
+    var CLICK_COOKIE_MAX_AGE = 90 * 24 * 60 * 60;
+
+    /**
+     * Domain for the click cookies: the parent of the collector host (fury.example.com -> example.com),
+     * so the cookie reaches the collector subdomain. Empty when the page is not below that domain.
+     *
+     * @param {string} walkerUrl
+     * @param {string} pageHost
+     * @returns {string}
+     */
+    function cookieDomain(walkerUrl, pageHost) {
+        var match = /^(?:[a-z][a-z0-9+.-]*:)?\/\/([^/:?#]+)/i.exec(walkerUrl);
+        if (!match) {
+            return '';
+        }
+        var labels = match[1].toLowerCase().split('.');
+        if (labels.length < 3) {
+            return '';
+        }
+        var parent = labels.slice(1).join('.');
+        var host = String(pageHost || '').toLowerCase();
+
+        return host === parent || host.slice(-(parent.length + 1)) === '.' + parent ? parent : '';
+    }
+
+    /**
+     * Click IDs for the server-only path: without the pixel nobody sets _fbc, _fbp and _epik, so the click
+     * ID would only be there on the landing page. Same format as the pixels use; existing cookies stay.
+     * Only called with marketing consent.
+     *
+     * @param {string} search location.search
+     * @param {string} cookies document.cookie
+     * @param {number} now milliseconds
+     * @param {{meta: boolean, pinterest: boolean}} want
+     * @returns {Array<{name: string, value: string}>}
+     */
+    function clickCookies(search, cookies, now, want) {
+        var out = [];
+        var has = function (name) {
+            return ('; ' + cookies).indexOf('; ' + name + '=') !== -1;
+        };
+        var param = function (name, pattern) {
+            var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(search || '');
+            var value = m ? decodeURIComponent(m[1]) : '';
+            return pattern.test(value) ? value : '';
+        };
+
+        if (want.meta) {
+            var fbclid = param('fbclid', /^[A-Za-z0-9_-]{1,200}$/);
+            if (fbclid) {
+                out.push({ name: '_fbc', value: 'fb.1.' + now + '.' + fbclid });
+            }
+            if (!has('_fbp')) {
+                out.push({ name: '_fbp', value: 'fb.1.' + now + '.' + Math.floor(Math.random() * 1e10) });
+            }
+        }
+        if (want.pinterest) {
+            var epik = param('epik', /^[A-Za-z0-9_=-]{1,300}$/);
+            if (epik) {
+                out.push({ name: '_epik', value: epik });
+            }
+        }
+
+        return out;
+    }
+
+    function writeClickCookies(walkerUrl) {
+        var doc = root.document;
+        var cookies = clickCookies(root.location.search, doc.cookie, Date.now(), serverOnly);
+        var domain = cookieDomain(walkerUrl, root.location.hostname);
+        cookies.forEach(function (cookie) {
+            doc.cookie = cookie.name + '=' + encodeURIComponent(cookie.value) + '; path=/; max-age=' + CLICK_COOKIE_MAX_AGE
+                + '; SameSite=Lax' + (root.location.protocol === 'https:' ? '; Secure' : '') + (domain ? '; domain=' + domain : '');
+        });
+    }
+
+    var serverOnly = { meta: false, pinterest: false };
+
     /**
      * Top position (px, document coordinates) of a scroll marker for the given depth in percent.
      * The 100 % marker sits on the last pixel so it does not make the page taller.
@@ -162,6 +240,10 @@
         var hasPinterest = isNumericId(pinterest);
         walkerUrl = withParam(walkerUrl, 'meta', hasMeta ? meta : null);
         walkerUrl = withParam(walkerUrl, 'pinterest', hasPinterest ? pinterest : null);
+        // Server-side path (Conversions API) per target; without the pixel in the browser the click IDs are set here
+        var metaServer = element.getAttribute('data-meta-server') === '1';
+        var pinterestServer = element.getAttribute('data-pinterest-server') === '1';
+        serverOnly = { meta: metaServer && !hasMeta, pinterest: pinterestServer && !hasPinterest };
 
         // Before walker.js registers the elements, so the markers already have their size
         placeScrollMarkers(root.document);
@@ -197,7 +279,12 @@
                 ga4: consent.analytics && hasGa4,
                 meta: consent.marketing && hasMeta,
                 pinterest: consent.marketing && hasPinterest,
+                metaServer: consent.marketing && metaServer,
+                pinterestServer: consent.marketing && pinterestServer,
             });
+            if (consent.marketing && (serverOnly.meta || serverOnly.pinterest)) {
+                writeClickCookies(walkerUrl);
+            }
 
             if (loaded || !(consent.analytics || consent.marketing)) {
                 return;
@@ -214,7 +301,7 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { decide: decide, markerTop: markerTop, withGa4: withGa4, withParam: withParam, isNumericId: isNumericId };
+        module.exports = { decide: decide, markerTop: markerTop, withGa4: withGa4, withParam: withParam, isNumericId: isNumericId, clickCookies: clickCookies, cookieDomain: cookieDomain };
     } else if (root.document) {
         init(root.document.currentScript);
     }

@@ -174,6 +174,9 @@ erwarten (Gegenstück zu `user_data` im Shopware-Plugin `wsc_swplugin_datalayerg
 - Auf der Folgeseite wird, sobald dort eine Erfolgsbox steht (Element mit `data-elb="form"` oder
   `"newsletter"` und `load`-Aktion), `elb('user data', { email, phone_number })` gesendet und der
   Hash gelöscht. Ohne Erfolgsbox, bei Widerruf oder nach Ablauf wird nichts gesendet.
+- Serverweg: Der Collector im Stack merkt sich den E-Mail-Hash 30 Minuten im Arbeitsspeicher zur Geräte-Kennung und hängt ihn an die
+  folgenden Events an Meta und Pinterest (erweiterter Abgleich), das `user data`-Event selbst geht dort nicht hin. Nur die E-Mail,
+  nicht die Telefonnummer: Ihr Hash ist für Google normalisiert (`+49…`), Meta und Pinterest erwarten Ziffern ohne `+`.
 - Gehashte Daten bleiben **personenbezogen** (Pseudonymisierung). Der Webspace braucht dafür
   eine passende Rechtsgrundlage und Datenschutzerklärung (keine Rechtsberatung).
 - Formulare ohne Seitenwechsel (AJAX) und der Sylius-Checkout sind nicht abgedeckt; der Shop

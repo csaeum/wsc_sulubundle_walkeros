@@ -118,6 +118,12 @@ final class WalkerOSExtension extends AbstractExtension
         if (null !== $pinterest) {
             $attributes['data-pinterest'] = $pinterest;
         }
+        if ($this->tagging->metaServer()) {
+            $attributes['data-meta-server'] = '1';
+        }
+        if ($this->tagging->pinterestServer()) {
+            $attributes['data-pinterest-server'] = '1';
+        }
         if ($this->tagging->isEnabled('video')) {
             $attributes['data-video'] = $this->assetUrl('walkeros-video.js');
         }

@@ -22,8 +22,8 @@ namespace WSC\SuluWalkerOSBundle\Service;
  *
  * @phpstan-type EventMap array<string, bool|null>
  * @phpstan-type Config array{
- *     defaults: array{enabled: bool, events: EventMap, walker_url?: string|null, ga4_measurement_id?: string|null, meta_pixel_id?: string|null, pinterest_tag_id?: string|null},
- *     webspaces: array<string, array{enabled: bool|null, events: EventMap, walker_url?: string|null, ga4_measurement_id?: string|null, meta_pixel_id?: string|null, pinterest_tag_id?: string|null}>
+ *     defaults: array{enabled: bool, events: EventMap, walker_url?: string|null, ga4_measurement_id?: string|null, meta_pixel_id?: string|null, pinterest_tag_id?: string|null, meta_server?: bool|null, pinterest_server?: bool|null},
+ *     webspaces: array<string, array{enabled: bool|null, events: EventMap, walker_url?: string|null, ga4_measurement_id?: string|null, meta_pixel_id?: string|null, pinterest_tag_id?: string|null, meta_server?: bool|null, pinterest_server?: bool|null}>
  * }
  */
 final class TaggingSettings
@@ -115,5 +115,31 @@ final class TaggingSettings
             ?? $this->config['webspaces'][$webspaceKey]['pinterest_tag_id']
             ?? $this->config['defaults']['pinterest_tag_id']
             ?? null;
+    }
+
+    /**
+     * Meta serverseitig senden (Conversions API), unabhängig von der Pixel-ID im Browser. Rangfolge wie bei der Adresse.
+     */
+    public function metaServer(string $webspaceKey): bool
+    {
+        return $this->isEnabled($webspaceKey) && (
+            $this->overrides?->find($webspaceKey)['meta_server']
+            ?? $this->config['webspaces'][$webspaceKey]['meta_server']
+            ?? $this->config['defaults']['meta_server']
+            ?? false
+        );
+    }
+
+    /**
+     * Pinterest serverseitig senden (Conversions API), unabhängig von der Tag-ID im Browser. Rangfolge wie bei der Adresse.
+     */
+    public function pinterestServer(string $webspaceKey): bool
+    {
+        return $this->isEnabled($webspaceKey) && (
+            $this->overrides?->find($webspaceKey)['pinterest_server']
+            ?? $this->config['webspaces'][$webspaceKey]['pinterest_server']
+            ?? $this->config['defaults']['pinterest_server']
+            ?? false
+        );
     }
 }

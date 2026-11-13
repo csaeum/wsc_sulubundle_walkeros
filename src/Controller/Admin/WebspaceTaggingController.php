@@ -73,6 +73,8 @@ final class WebspaceTaggingController extends AbstractRestController
         $ga4MeasurementId = $this->decodeGa4MeasurementId($payload['ga4MeasurementId'] ?? null);
         $metaPixelId = $this->decodeNumericId($payload['metaPixelId'] ?? null, 'metaPixelId', 'Meta pixel ID');
         $pinterestTagId = $this->decodeNumericId($payload['pinterestTagId'] ?? null, 'pinterestTagId', 'Pinterest tag ID');
+        $metaServer = $this->decodeState($payload['metaServer'] ?? self::STATE_INHERIT);
+        $pinterestServer = $this->decodeState($payload['pinterestServer'] ?? self::STATE_INHERIT);
         $events = [];
         $submittedEvents = \is_array($payload['events'] ?? null) ? $payload['events'] : [];
         foreach (Configuration::EVENTS as $event) {
@@ -89,7 +91,8 @@ final class WebspaceTaggingController extends AbstractRestController
             $this->entityManager->persist($settings);
         }
         $settings->setEnabled($enabled)->setEvents($events)->setWalkerUrl($walkerUrl)->setGa4MeasurementId($ga4MeasurementId)
-            ->setMetaPixelId($metaPixelId)->setPinterestTagId($pinterestTagId);
+            ->setMetaPixelId($metaPixelId)->setPinterestTagId($pinterestTagId)
+            ->setMetaServer($metaServer)->setPinterestServer($pinterestServer);
 
         $this->entityManager->flush();
 
@@ -173,7 +176,7 @@ final class WebspaceTaggingController extends AbstractRestController
     }
 
     /**
-     * @return array{id: string, groups: array<string, list<string>>, settings: array{enabled: string, events: array<string, string>, walkerUrl: string, ga4MeasurementId: string, metaPixelId: string, pinterestTagId: string}}
+     * @return array{id: string, groups: array<string, list<string>>, settings: array{enabled: string, events: array<string, string>, walkerUrl: string, ga4MeasurementId: string, metaPixelId: string, pinterestTagId: string, metaServer: string, pinterestServer: string}}
      */
     private function serialize(string $webspaceKey): array
     {
@@ -195,6 +198,8 @@ final class WebspaceTaggingController extends AbstractRestController
                 'ga4MeasurementId' => $settings?->getGa4MeasurementId() ?? '',
                 'metaPixelId' => $settings?->getMetaPixelId() ?? '',
                 'pinterestTagId' => $settings?->getPinterestTagId() ?? '',
+                'metaServer' => $this->encodeState($settings?->getMetaServer()),
+                'pinterestServer' => $this->encodeState($settings?->getPinterestServer()),
             ],
         ];
     }

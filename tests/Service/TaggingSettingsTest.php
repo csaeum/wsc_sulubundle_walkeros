@@ -181,6 +181,31 @@ final class TaggingSettingsTest extends TestCase
         $this->settings(['webspaces' => ['example' => ['meta_pixel_id' => '1"><script>']]]);
     }
 
+    public function testServerSwitchesInheritAndNeedTagging(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true, 'meta_server' => false, 'pinterest_server' => true],
+            'webspaces' => [
+                'shop' => ['meta_server' => true],
+                'off' => ['enabled' => false, 'meta_server' => true],
+            ],
+        ]);
+
+        self::assertFalse($settings->metaServer('example'));
+        self::assertTrue($settings->pinterestServer('example'));
+        self::assertTrue($settings->metaServer('shop'));
+        self::assertFalse($settings->metaServer('off'));
+        self::assertFalse($settings->pinterestServer('off'));
+    }
+
+    public function testServerSwitchesAreOffByDefault(): void
+    {
+        $settings = $this->settings(['defaults' => ['enabled' => true]]);
+
+        self::assertFalse($settings->metaServer('example'));
+        self::assertFalse($settings->pinterestServer('example'));
+    }
+
     public function testWithoutGa4MeasurementIdNothingIsServed(): void
     {
         self::assertNull($this->settings(['defaults' => ['enabled' => true]])->ga4MeasurementId('example'));

@@ -53,13 +53,16 @@ Formal: `analytics = categories.analytics && services.walkeros !== false`,
    wiederkehrenden Besuchers (`reason: 'init'`), und jede Änderung. `wsc_cookie_consent()` bindet
    die Schnittstelle per `defer` ein, ohne Warteschlange; fehlt sie, lädt das Skript nichts und
    warnt in der Konsole.
-4. `fn` ruft **immer** `elb('walker consent', { analytics, marketing, ga4, meta, pinterest })` auf (Tabelle oben), auch
+4. `fn` ruft **immer** `elb('walker consent', { analytics, marketing, ga4, meta, pinterest, metaServer, pinterestServer })` auf (Tabelle oben), auch
    mit `false`, nur so kommt ein Widerruf an. `ga4` ist der Schalter des GA4-Ziels im Stack: `true`
    nur mit Analyse-Einwilligung **und** einer GA4-Mess-ID des Webspaces (`data-ga4`, wird als `?ga4=` an
    die Adresse von `walker.js` gehängt). Ein einzelner Schlüssel, weil mehrere Schlüssel in der
    `consent`-Angabe eines Ziels als „oder“ gelten. Genauso `meta` und `pinterest`: `true` nur mit
    Marketing-Einwilligung **und** einer Pixel- bzw. Tag-ID des Webspaces (`data-meta`, `data-pinterest`,
-   als `?meta=` und `?pinterest=` an der Adresse von `walker.js`).
+   als `?meta=` und `?pinterest=` an der Adresse von `walker.js`). `metaServer` und `pinterestServer` sind die Schalter der
+   serverseitigen Ziele im Stack: `true` nur mit Marketing-Einwilligung **und** eingeschaltetem Serverweg des Webspaces (`data-meta-server`,
+   `data-pinterest-server`), **ohne** dass eine ID nötig ist. Ist der Serverweg an und der Browser-Pixel nicht (keine ID), setzt das Skript
+   mit Marketing-Einwilligung die Cookies `_fbc`/`_fbp` (Meta) bzw. `_epik` (Pinterest) aus `fbclid`/`epik` der Seitenadresse.
 5. `walker.js` wird **einmalig** geladen, sobald die Ladebedingung erfüllt ist. Ohne Einwilligung
    geht kein Request an den Collector. Erstbesucher ohne Entscheidung: nichts passiert.
 6. **Danach** werden `walkeros-video.js` und `walkeros-userdata.js` geladen (falls übergeben),

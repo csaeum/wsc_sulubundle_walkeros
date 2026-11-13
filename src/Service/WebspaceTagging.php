@@ -85,6 +85,26 @@ final class WebspaceTagging
         return null === $webspace ? null : $this->settings->pinterestTagId($webspace->getKey());
     }
 
+    /**
+     * Meta serverseitig senden, für den aktuellen Webspace.
+     */
+    public function metaServer(): bool
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+
+        return null !== $webspace && $this->settings->metaServer($webspace->getKey());
+    }
+
+    /**
+     * Pinterest serverseitig senden, für den aktuellen Webspace.
+     */
+    public function pinterestServer(): bool
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+
+        return null !== $webspace && $this->settings->pinterestServer($webspace->getKey());
+    }
+
     public function currentWebspaceKey(): ?string
     {
         return $this->requestAnalyzer->getWebspace()?->getKey();

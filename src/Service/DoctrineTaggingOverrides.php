@@ -65,6 +65,8 @@ final class DoctrineTaggingOverrides implements TaggingOverrideProviderInterface
                 'ga4_measurement_id' => $row->getGa4MeasurementId(),
                 'meta_pixel_id' => $row->getMetaPixelId(),
                 'pinterest_tag_id' => $row->getPinterestTagId(),
+                'meta_server' => $row->getMetaServer(),
+                'pinterest_server' => $row->getPinterestServer(),
             ];
         }
 
