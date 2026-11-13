@@ -43,8 +43,8 @@ Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzt
 | `teaser_click` | Seite mit Teaser | Teaser klicken | `teaser click` mit `name` | offen |
 | `teaser_impression` | Seite mit Teaser | Teaser in den Sichtbereich scrollen | `teaser visible`, je Teaser einmal | offen |
 | `video` | Seite mit YouTube, Vimeo, Datei-Video | abspielen, bis 25/50/75 %, Ende | `video start`, `progress` mit `percent`, `complete` | offen |
-| `page_scroll` | lange Seite | bis ans Ende scrollen | `page scroll_25` bis `scroll_100`, je Stufe einmal | Fehler #32 (alle Stufen auf einmal) |
-| `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | Fehler #32 (alle drei Stufen bei jedem Timer) |
+| `page_scroll` | lange Seite | bis ans Ende scrollen | `page scroll_25` bis `scroll_100`, je Stufe einmal | ok (Stack lokal, 2026-11-13, nach #32: je Stufe ein Event beim Erreichen) |
+| `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | ok (Stack lokal, 2026-11-13, nach #32: 15,0 s / 30,0 s / 60,4 s, je einmal) |
 | `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | offen |
 | `share_click` | Seite mit Teilen-Buttons | Button klicken | `share click` | offen |
 | `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | offen (#23) |

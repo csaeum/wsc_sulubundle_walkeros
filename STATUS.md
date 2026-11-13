@@ -5,23 +5,22 @@
 
 ## Aktueller Stand — 2026-11-13
 
-**Aktives Issue:** #32 – `page_scroll` und `engagement` feuern alle Stufen auf einmal (im Echtlauf gefunden)
+**Aktives Issue:** #11 – Testmatrix im DDEV mit Consent-Bundle und lokalem Stack abschließen
 **Stand der Arbeit:** Das Bundle lädt `walker.js` jetzt selbst (#23 abgeschlossen; im Echtlauf mit lokalem Stack kommt `page view` an, ohne Einwilligung und nach Widerruf geht kein Request raus): `{{ wsc_elb_loader() }}` direkt nach `{{ wsc_cookie_consent() }}`, Adresse je Webspace im Admin-Tab oder als `walker_url` (Migration `Version20261113070000`). Ladebedingung laut #27: Analyse **oder** Marketing; ein unter „Analyse“ abgewählter Dienst `walkeros` zählt nicht (Tabelle in `docs/consent.md`). Im DDEV mit einer Attrappe von `walker.js` geprüft (Erstbesuch, nur notwendig, nur Analyse, nur Marketing, Widerruf). `consentanalytics` wird archiviert; seine Issues #47/#48 sind hier #23/#24. Für Sulu gibt es nur noch `wsc_sulubundle_orestbidacookieconsent` (ab `v2026-11-4` mit Dienst `walkeros`) und dieses Bundle. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI), `v2026-11-2` (Enhanced Conversions) und `v2026-11-3` (Cache-Tag vor FOSHttpCache, #19; nach dem Update den HTTP-Cache einmal leeren). Der GitHub-Push-Mirror läuft, das Repo ist öffentlich.
 
 **Umzug:** Das DDEV-Projekt `sulu-bundles` ist auf dem neuen PC frisch aufgesetzt (Sulu `~3.0.11`, Theme `feat/3.0.0` Commit `b06d581`, Consent-Bundle `main`), die CI-Prüfungen des Bundles laufen dort grün (cs-check, PHPStan, 79 Tests). Die Schritte stehen in `docs/setup.md` („Testprojekt neu aufsetzen“, „Zugriff von einem anderen Rechner im LAN“). Noch offen: Firewall-Port 80/443 öffnen (Christian, `sudo`), Hosts-Eintrag auf dem Zweitrechner, Admin-Passwort ändern, Cookies im Webspace-Tab „Cookie Consent“ anhaken, `wsc_sulubundle_syliusheadless` einbinden (privates Repo, Klonen geht per SSH).
 
 **Was das Bundle kann (Details in `docs/events.md`):**
 - Twig-Funktionen und `data-elbglobals` (#3), Schalter je Webspace (Standard aus), jedes Event einzeln abschaltbar, Admin-Tab „WalkerOS“ (DB vor YAML-Webspace vor YAML-Standard).
-- `HtmlTaggingListener`: Downloads, externe Links, `mailto:`/`tel:`, Akkordeon, Suche, Regeln per CSS-Selektor (`default_rules` für das Tailwind-Theme, eigene unter `rules`), Scroll- und Verweildauer-Aktionen am `<body>`, Video-Marker. Templates bleiben unverändert.
+- `HtmlTaggingListener`: Downloads, externe Links, `mailto:`/`tel:`, Akkordeon, Suche, Regeln per CSS-Selektor (`default_rules` für das Tailwind-Theme, eigene unter `rules`), Lesetiefe und Verweildauer als versteckte Marker je Stufe (#32), Video-Marker. Templates bleiben unverändert.
 - `walkeros-video.js` (YouTube, Vimeo, Datei) und `walkeros-userdata.js` (Enhanced Conversions, **Opt-in `user_data` je Webspace, Standard aus**, gehashte E-Mail/Telefon, nur mit Marketing-Einwilligung). Beide lädt `walkeros-consent.js` nach `walker.js` (nur bei eingeschaltetem Event).
 - `walkeros-consent.js` (#23): `elb`-Stub, `window.wscConsent` abonnieren, `elb('walker consent', …)` bei jeder Änderung, `walker.js` nach Einwilligung laden.
 
 **Nächste Schritte (in dieser Reihenfolge):**
-1. **#32:** `wait`-Stufen als eigene versteckte Marker statt am `<body>`; für `page_scroll` eine der Varianten im Issue (Empfehlung: Marker aus `walkeros-consent.js`). Danach mit dem lokalen Stack prüfen (`docs/setup.md`, „walkerOS-Stack lokal“).
-2. #11 abschließen und die übrige Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf, Dienst abgewählt), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
-3. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
-4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
-5. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
+1. #11 abschließen und die übrige Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf, Dienst abgewählt), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
+2. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
+3. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
+4. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
 
 **Blocker / Offene Fragen:**
 - `orestbidacookieconsent` #73 (walkerOS auch unter „Marketing“ offenlegen) und #74 (Banner-Eintrag `elbDeviceId` nach Stack #11).
@@ -37,7 +36,7 @@
 - Der Webspace `website` des Skeletons ist englisch (`language:en` in `data-elbglobals`). Inhalte der alten DDEV-Datenbank sind nicht übernommen.
 - Git spricht Forgejo per SSH über den Bitwarden-SSH-Agent an (Einrichtung siehe „Einrichtung auf einem neuen PC“). Ist Bitwarden Desktop gesperrt oder geschlossen, scheitern `git fetch`/`push` mit „Permission denied (publickey)“. Der SSH-Port von Forgejo ist nur im LAN erreichbar, ausser Haus nur per VPN.
 - Im DDEV nach Änderung der Bundle-Konfiguration `bin/websiteconsole cache:clear` ausführen, `bin/console cache:clear` allein reicht nicht (sonst zeigt die Website den alten Stand).
-- Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`. Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag.
+- Mit eingeschaltetem Tagging hängen am Ende des `<body>` immer die versteckten Marker für Lesetiefe und Verweildauer; die Startseite hat nie mehr 0 `data-elbaction`. Im Dev-Modus prüfen: Die Startseite hat `Cache-Control: public, max-age=240`, Chrome zeigt nach Änderungen die alte Seite, mit `?nc=<n>` neu laden. Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag.
 - HTTP-Cache prüfen geht nur ausserhalb von `dev` (`APP_ENV=prod` in `.env.local` des DDEV-Projekts). In `prod` fehlt `X-Symfony-Cache`; ein Treffer zeigt sich an `Age` > 0. Der Speicher liegt unter `var/share/prod/http_cache`, die Tags eines Eintrags stehen dort im Klartext.
 - Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines `eval($_GET[...])` nicht (`system($_GET[...])` schon).
 - Seit #25 (Debian-Spiegel, Werkzeug-Cache am Runner) dauert ein CI-Lauf rund 1 Minute. PRs erst nach grünem Branch-Lauf mergen, den Branch erst danach löschen (sonst scheitert der Checkout im `sicherheit`-Job).

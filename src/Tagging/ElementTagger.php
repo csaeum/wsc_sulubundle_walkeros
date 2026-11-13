@@ -44,14 +44,26 @@ final class ElementTagger
     ];
 
     /**
-     * Seitenweite Trigger am <body>. walker.js misst scroll(n) an der Höhe des Elements, am
-     * <body> also an der Seite. Jede Stufe hat einen eigenen Aktionsnamen, weil ein Trigger
-     * keine Felder mitgeben kann (Ergebnis z. B. "page scroll_50").
+     * Seitenweite Stufen als eigene, versteckte Marker am Ende des <body>, je Stufe ein Element
+     * (Ergebnis z. B. "page scroll_50", ohne data-elb ist die Entität "page").
+     *
+     * Nicht mehrere Stufen an einem Element: walker.js löst bei jedem wait- bzw. scroll-Zeitpunkt
+     * alle Aktionen dieses Trigger-Typs am Element aus (#32). Die Scroll-Marker positioniert
+     * walkeros-consent.js bei 25/50/75/100 % der Seitenhöhe (Attribut data-wsc-scroll). Ihr
+     * Trigger ist scroll(100): Er feuert beim Scrollen, sobald der 1-px-Marker im Viewport ist.
+     * "impression" geht nicht, weil walker.js dafür sichtbare, unverdeckte Elemente verlangt.
      */
-    private const BODY_ACTIONS = [
-        'page_scroll' => ['scroll(25):scroll_25', 'scroll(50):scroll_50', 'scroll(75):scroll_75', 'scroll(100):scroll_100'],
-        'engagement' => ['wait(15000):engaged_15', 'wait(30000):engaged_30', 'wait(60000):engaged_60'],
+    public const MARKER_ATTRIBUTE = 'data-wsc-elb-marker';
+    private const SCROLL_ATTRIBUTE = 'data-wsc-scroll';
+    private const PAGE_MARKERS = [
+        'page_scroll' => [25 => 'scroll(100):scroll_25', 50 => 'scroll(100):scroll_50', 75 => 'scroll(100):scroll_75', 100 => 'scroll(100):scroll_100'],
+        'engagement' => [15 => 'wait(15000):engaged_15', 30 => 'wait(30000):engaged_30', 60 => 'wait(60000):engaged_60'],
     ];
+
+    /**
+     * Trigger mit Parameter, von denen walker.js je Element nur einen sinnvoll auswertet (#32).
+     */
+    private const SINGLE_STAGE_TRIGGERS = ['scroll', 'wait', 'pulse'];
 
     /**
      * Opt-in: markiert das <body>, damit walkeros-userdata.js aktiv wird (Enhanced Conversions).
@@ -75,7 +87,7 @@ final class ElementTagger
     {
         return \array_values(\array_unique([
             'search',
-            ...\array_keys(self::BODY_ACTIONS),
+            ...\array_keys(self::PAGE_MARKERS),
             'video',
             self::USER_DATA_EVENT,
             self::BUILT_IN_ACCORDION['event'],
@@ -86,10 +98,12 @@ final class ElementTagger
     /**
      * @param array<string, bool> $enabled Event => an
      * @param list<Rule> $rules
+     * @param bool $pageMarkers false für Fragmente ohne eigenes <body> (z. B. Debug-Toolbar, ESI),
+     *                          dort entstünden die Seiten-Marker sonst doppelt
      *
      * @return bool ob etwas geändert wurde
      */
-    public function apply(HTMLDocument $document, array $enabled, array $rules): bool
+    public function apply(HTMLDocument $document, array $enabled, array $rules, bool $pageMarkers = true): bool
     {
         /** @var \SplObjectStorage<Element, array{entity: string, data: array<string, string>, actions: list<string>}> $pending */
         $pending = new \SplObjectStorage();
@@ -112,12 +126,12 @@ final class ElementTagger
             $element->setAttribute('data-elbaction', $this->attributes->actionValue(\implode(';', $info['actions'])));
         }
 
-        $body = $this->tagBody($document, $enabled);
+        $markers = $pageMarkers && $this->appendPageMarkers($document, $enabled);
         $video = ($enabled['video'] ?? false) && $this->tagVideos($document);
 
         $userData = ($enabled[self::USER_DATA_EVENT] ?? false) && $this->tagUserData($document);
 
-        return \count($pending) > 0 || $body || $video || $userData;
+        return \count($pending) > 0 || $markers || $video || $userData;
     }
 
     /**
@@ -208,32 +222,42 @@ final class ElementTagger
     }
 
     /**
-     * Hängt die seitenweiten Aktionen an das <body>. Ein vorhandenes data-elbaction des Themes
-     * bleibt erhalten, die Aktionen werden angehängt (jede nur einmal).
+     * Hängt je Stufe einen versteckten Marker an das Ende des <body>. Das <body> selbst bleibt
+     * unverändert. Ist ein Marker schon da (Listener zweimal gelaufen), kommt er nicht doppelt.
      *
      * @param array<string, bool> $enabled
      */
-    private function tagBody(HTMLDocument $document, array $enabled): bool
+    private function appendPageMarkers(HTMLDocument $document, array $enabled): bool
     {
         $body = $document->body;
         if (null === $body) {
             return false;
         }
 
-        $existing = \array_filter(\array_map('trim', \explode(';', $body->getAttribute('data-elbaction') ?? '')));
-        $actions = $existing;
-        foreach (self::BODY_ACTIONS as $event => $list) {
-            if ($enabled[$event] ?? false) {
-                $actions = [...$actions, ...\array_diff($list, $existing)];
+        $changed = false;
+        foreach (self::PAGE_MARKERS as $event => $stages) {
+            if (!($enabled[$event] ?? false)) {
+                continue;
+            }
+            foreach ($stages as $stage => $action) {
+                $name = $event . '_' . $stage;
+                if (null !== $body->querySelector(\sprintf('[%s="%s"]', self::MARKER_ATTRIBUTE, $name))) {
+                    continue;
+                }
+
+                $marker = $document->createElement('div');
+                $marker->setAttribute('hidden', '');
+                $marker->setAttribute(self::MARKER_ATTRIBUTE, $name);
+                if ('page_scroll' === $event) {
+                    $marker->setAttribute(self::SCROLL_ATTRIBUTE, (string) $stage);
+                }
+                $marker->setAttribute('data-elbaction', $this->attributes->actionValue($action));
+                $body->appendChild($marker);
+                $changed = true;
             }
         }
-        if ($actions === $existing) {
-            return false;
-        }
 
-        $body->setAttribute('data-elbaction', $this->attributes->actionValue(\implode(';', $actions)));
-
-        return true;
+        return $changed;
     }
 
     /**
@@ -295,6 +319,16 @@ final class ElementTagger
             return;
         }
 
+        // walker.js would fire every stage of this trigger type at once (#32), the first rule wins
+        $trigger = $this->triggerType($action);
+        if (\in_array($trigger, self::SINGLE_STAGE_TRIGGERS, true)) {
+            foreach ($info['actions'] as $existing) {
+                if ($this->triggerType($existing) === $trigger) {
+                    return;
+                }
+            }
+        }
+
         $info['actions'][] = $action;
         $info['data'] += $data;
         $pending[$element] = $info;
@@ -322,6 +356,14 @@ final class ElementTagger
         $text = \trim((string) \preg_replace('/\s+/u', ' ', $text ?? ''));
 
         return \mb_strlen($text) > self::MAX_TEXT_LENGTH ? \mb_substr($text, 0, self::MAX_TEXT_LENGTH) : $text;
+    }
+
+    /**
+     * "wait(15000):engaged_15" → "wait".
+     */
+    private function triggerType(string $action): string
+    {
+        return \strtolower((string) \strtok(\explode(':', $action, 2)[0], '('));
     }
 
     private function hasWalkerAttribute(Element $element): bool
