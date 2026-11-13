@@ -88,7 +88,7 @@ teilen.
 
 | Aufgabe | Zuständig |
 |---|---|
-| Ungecachte Route `/shop-uebergang?ziel=…`: Einwilligung prüfen, signierten Token bauen, 302 zum Shop mit `?wsc_t=<token>`, Allowlist der Shop-Hosts | dieses Bundle, #24 (**geplant**) |
+| Ungecachte Route `/shop-uebergang?ziel=…`: Einwilligung prüfen, signierten Token bauen, 302 zum Shop mit `?wsc_t=<token>`, Allowlist der Shop-Hosts | dieses Bundle, #24 (umgesetzt, Sulu-Seite) |
 | Geräte-Kennung als Cookie statt in localStorage (`deviceStorage: "cookie"`), damit der Server sie lesen kann; Übernahme im Shop; Löschen bei Widerruf | `Docker-Stacks/analytics-walkeros` #11 |
 | Kennung aus dem Token an `walker.js` im Shop geben | `wsc_syliusbundle_walkeros` #6 |
 
@@ -97,7 +97,7 @@ teilen.
 - **Warum in diesem Bundle:** Ursprünglich war `consentanalytics` vorgesehen (dort #48). Das
   wird archiviert. Die Route liest die Einwilligung serverseitig aus dem Cookie des
   Consent-Bundles (nur lesen) und die Geräte-Kennung aus dem Cookie von walkerOS.
-- **Ohne Einwilligung** enthält der Token keine walkerOS-Kennung (Prüfung in #24).
+- **Ohne Einwilligung** enthält der Token keine walkerOS-Kennung (Test `ShopHandoverTest`, im DDEV geprüft).
 
 Was schon gilt:
 
@@ -113,6 +113,37 @@ Was schon gilt:
 - Der Token landet im Shop als Query-Parameter in der Adresse und damit im `page view`.
   Herausfiltern müssen ihn der Shop bzw. die Zielsysteme, wie bei den Parametern des
   Double-Opt-in.
+
+
+### Umsetzung der Route (#24)
+
+- **Konfiguration** `wsc_sulu_walkeros.shop_handover`: `enabled` (Standard aus), `path`
+  (`/shop-uebergang`), `hosts` (Liste der erlaubten Shop-Hosts, eine Liste für alle Webspaces), `secret`
+  (HMAC-Schlüssel aus der Umgebung, z. B. `'%env(WSC_WALKEROS_HANDOVER_SECRET)%'`, nie im Repo), `ttl`
+  (Sekunden, Standard 120), `consent_cookie` (`cc_cookie`), `token_parameter` (`wsc_t`). Ohne `secret`
+  oder `hosts` ist die Route aus und antwortet 404.
+- **Routing:** `@WSCSuluWalkerOSBundle/Resources/config/routing_website.yaml` in `config/routes/`
+  einbinden; der Pfad kommt aus `shop_handover.path`.
+- **Antworten:** `302` mit `?wsc_t=<token>` (vorhandene Query und Fragment bleiben, ein alter `wsc_t`
+  wird ersetzt), `400` bei fehlendem oder nicht erlaubtem `ziel` (nur `https`, Host exakt in `hosts`,
+  keine Zugangsdaten in der Adresse), alle mit `Cache-Control: private, no-store` und
+  `Referrer-Policy: no-referrer`.
+- **Token:** `base64url(JSON)` + `.` + `base64url(HMAC-SHA256)`. Inhalt:
+  `{"consent":{"analytics":…,"marketing":…},"exp":<Unix-Zeit>,"ids":{"walkeros":"<Kennung>"}}`.
+  `ids` fehlt ohne `analytics` und ohne `marketing`. Die Kennung kommt aus dem Cookie `elbDeviceId`
+  und wird nur übernommen, wenn sie 8 bis 64 Zeichen aus `A-Za-z0-9_-` hat. Der Shop prüft Signatur
+  und `exp`, das Format stimmt `wsc_syliusbundle_consentanalytics` #5 ab.
+- **Einwilligung lesen:** aus `cc_cookie` (Kategorien, Dienste). Wie in `walkeros-consent.js` zählt
+  `analytics` nur, wenn der Dienst `walkeros` nicht abgewählt ist; eine nicht leere Dienstliste
+  ohne `walkeros` gilt als abgewählt (Datenschutz zuerst).
+- **Links im Theme:** `{{ wsc_shop_url('https://shop.example.eu/produkt/123') }}` liefert den Pfad
+  der Route mit `ziel`; ein Ziel außerhalb von `hosts` oder ein abgeschalteter Übergang lassen die
+  Adresse unverändert.
+- **GA4-Client-ID (`_ga`)** ist noch nicht im Token. Das klärt `wsc_sulubundle_syliusheadless` #35
+  zusammen mit der Entscheidung zu GA4.
+- **Bekannte Eigenheit:** Zwei Cookies `cc_cookie` mit gleichem Namen (einmal nur für den Host, einmal
+  für die Domain) liest PHP mit dem ersten Wert. Das trat nur nach einer geänderten Cookie-Domain im
+  Testprojekt auf; Abhilfe: das alte Cookie im Browser löschen.
 
 Abgenommen wird #6 erst zusammen mit #24 und Stack #11: Im Collector-Log tragen der letzte
 Website-Event und der erste Shop-Event dieselbe Kennung, geprüft im DDEV mit Website und Shop

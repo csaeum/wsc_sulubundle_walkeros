@@ -81,6 +81,7 @@ ddev composer require --no-interaction itech-world/sulu-tailwind-theme-bundle:@d
 | Datei unter `config/routes/` | Inhalt |
 |---|---|
 | `wsc_walkeros.yaml` | Admin-API dieses Bundles (siehe README) |
+| `wsc_walkeros_website.yaml` | Route `/shop-uebergang` (#24), Ressource `@WSCSuluWalkerOSBundle/Resources/config/routing_website.yaml`; im Testprojekt mit `shop_handover` und `WSC_WALKEROS_HANDOVER_SECRET` in der `.env.local` |
 | `wsc_orestbida_cookie_consent.yaml` | Admin-API des Consent-Bundles, Präfix `/admin/api/wsc` |
 | `wsc_orestbida_cookie_consent_website.yaml` | Website-Route des Consent-Bundles, `type: portal` |
 | `itech_world_sulu_tailwind_theme.yaml` | `@ItechWorldSuluTailwindThemeBundle/src/Controller/`, `type: attribute` |

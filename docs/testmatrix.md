@@ -80,4 +80,12 @@ Stack und Matomo laufen lokal (`docs/lokal.md` im Stack-Repo). Geprüft am 2026-
 
 | Prüfung | Erwartung | Stand |
 |---|---|---|
-| Ziele im Stack (Matomo-Site, GA4) gegen die Sulu-Analytics-Verwaltung und Theme-Skripte | kein Ziel wird doppelt beliefert | offen |
+| Ziele im Stack (Matomo-Site, GA4) gegen die Sulu-Analytics-Verwaltung und Theme-Skripte | kein Ziel wird doppelt beliefert | ok im Testprojekt (2026-11-13): Tabelle `we_analytics` leer, das Tailwind-Theme enthält kein Tracking-Skript (nur das Consent-Bundle überschreibt die Sulu-Analytics-Vorlagen, consent-gesteuert). **Vor dem Live-Gang je Webspace erneut prüfen:** Steht in der Sulu-Analytics-Verwaltung ein Matomo-Eintrag für dieselbe Site wie im Stack, den Eintrag entfernen. GA4 bleibt im GTM-Stack |
+
+## Datenschutz
+
+| Prüfung | Erwartung | Stand |
+|---|---|---|
+| Personenbezogene Query-Parameter | Matomo speichert sie nicht | ok lokal (Site 12 mit „Ausgeschlossene Abfrageparameter“ `token,email,wsc_t,confirm,hash`: Seitenaufruf mit `?token=…&email=…&wsc_t=…&keep=1` erscheint als `?keep=1`). **Live in Matomo gleich einstellen** (Website verwalten → Ausgeschlossene Abfrageparameter), dazu die Parameter der eigenen Double-Opt-in-Links. Die Attribute der Seiten bleiben, die Entscheidung dazu steht in `Projekt.md` |
+| Formularinhalte, E-Mail-Adressen, Namen | nicht in Attributen oder Events | ok (Events tragen nur Name und Art, geprüft in den Matomo-Echtläufen) |
+| Übergangs-Token (#24) | ohne Einwilligung keine Kennung, nie im Cache | ok (`ShopHandoverTest`, DDEV mit Browser-Consent) |

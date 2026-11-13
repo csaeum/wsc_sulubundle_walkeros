@@ -52,6 +52,9 @@ final class WSCSuluWalkerOSExtension extends Extension implements PrependExtensi
 
         $container->setParameter(self::ALIAS . '.config', $config);
         $container->setParameter(self::ALIAS . '.internal_hosts', $config['internal_hosts']);
+        foreach ($config['shop_handover'] as $key => $value) {
+            $container->setParameter(self::ALIAS . '.shop_handover.' . $key, $value);
+        }
         $container->setParameter(self::ALIAS . '.asset_versions', $this->calculateAssetVersions($container));
 
         $container->setParameter(self::ALIAS . '.rules', [
