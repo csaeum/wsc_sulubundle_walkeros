@@ -53,3 +53,13 @@ services:
         arguments:
             $internalHosts: '%wsc_sulu_walkeros.internal_hosts%'
             $rules: '%wsc_sulu_walkeros.rules%'
+
+    WSC\SuluWalkerOSBundle\Service\ShopHandover:
+        arguments:
+            $enabled: '%wsc_sulu_walkeros.shop_handover.enabled%'
+            $path: '%wsc_sulu_walkeros.shop_handover.path%'
+            $hosts: '%wsc_sulu_walkeros.shop_handover.hosts%'
+            $secret: '%wsc_sulu_walkeros.shop_handover.secret%'
+            $ttl: '%wsc_sulu_walkeros.shop_handover.ttl%'
+            $consentCookie: '%wsc_sulu_walkeros.shop_handover.consent_cookie%'
+            $tokenParameter: '%wsc_sulu_walkeros.shop_handover.token_parameter%'

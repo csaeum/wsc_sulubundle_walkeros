@@ -117,6 +117,24 @@ Events in zwei Gruppen (im Admin getrennt dargestellt):
 Die walkerOS-Eventnamen, Felder und der Umsetzungsstand stehen in [docs/events.md](docs/events.md);
 die Schalter sind vorab angelegt.
 
+## Übergang in den Shop
+
+Optional leitet die Route `/shop-uebergang?ziel=<Shop-Adresse>` Besucher mit einem signierten Token
+in einen Shop auf anderer Domain (Einwilligung und walkerOS-Kennung, nur mit Einwilligung). Standard: aus.
+Konfiguration in `config/packages/wsc_sulu_walkeros.yaml`:
+
+```yaml
+wsc_sulu_walkeros:
+    shop_handover:
+        enabled: true
+        hosts: [shop.example.eu]
+        secret: '%env(WSC_WALKEROS_HANDOVER_SECRET)%'   # in .env.local, nie im Repo
+```
+
+Dazu `config/routes/wsc_walkeros_website.yaml` mit
+`resource: '@WSCSuluWalkerOSBundle/Resources/config/routing_website.yaml'` und im Theme Links über
+`{{ wsc_shop_url('https://shop.example.eu/produkt/123') }}`. Details: `docs/architecture.md`.
+
 ## Versionen
 
 Format `vYYYY-MM-X` (Jahr, Monat, laufende Nummer im Monat), z. B. `v2026-11-1`. Die

@@ -89,8 +89,8 @@ Video-Skript **nach** `walker.js` geladen, nur wenn der Webspace `user_data` ein
 
 ## Übergang in den Shop
 
-Die Besucher-Kennung reist über die ungecachte Route `/shop-uebergang` dieses Bundles (#24,
-**geplant**) in den Shop, als signierter Token und **nur mit Einwilligung** (`analytics` oder
+Die Besucher-Kennung reist über die ungecachte Route `/shop-uebergang` dieses Bundles (#24)
+in den Shop, als signierter Token und **nur mit Einwilligung** (`analytics` oder
 `marketing`). Aufteilung und Gründe: `architecture.md`, Abschnitt „Übergang in den Shop (#6)“.
 
 ## Prüfen (Akzeptanz aus #11)

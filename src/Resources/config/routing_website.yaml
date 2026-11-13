@@ -1,0 +1,9 @@
+# Website route of the WSC Sulu WalkerOS Bundle (shop handover, #24).
+# Import in config/routes/ of the project, before the Sulu website routes:
+#   resource: '@WSCSuluWalkerOSBundle/Resources/config/routing_website.yaml'
+# The path comes from shop_handover.path (default /shop-uebergang).
+
+wsc_sulu_walkeros.shop_handover:
+    path: '%wsc_sulu_walkeros.shop_handover.path%'
+    controller: WSC\SuluWalkerOSBundle\Controller\ShopHandoverController
+    methods: GET
