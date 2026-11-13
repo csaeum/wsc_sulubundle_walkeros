@@ -18,11 +18,11 @@ Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzt
 | Ohne Einwilligung (nur notwendig) | `walker.js` nicht angefragt, `walker consent` mit `false`/`false` | ok (DDEV, Attrappe, 2026-11-13) |
 | Nur Analyse (Dienst `walkeros` fehlt im Banner) | `walker.js` lädt, `analytics: true`, Konsolenwarnung | ok (DDEV, Attrappe, 2026-11-13) |
 | Nur Marketing | `walker.js` lädt, `analytics: false`, `marketing: true` | ok (DDEV, Attrappe, 2026-11-13) |
-| Ohne Einwilligung, echter Stack | kein Request an die Collector-Subdomain | offen |
-| Nach Widerruf | `walker consent` mit `false`/`false` kommt an (ok, DDEV, Attrappe); ab dem Widerruf keine weiteren Requests an den Collector | offen (echter Stack) |
+| Ohne Einwilligung, echter Stack | kein Request an die Collector-Subdomain | ok (Stack lokal, 2026-11-13: kein Request an `walker.js` oder `/collect`) |
+| Nach Widerruf | `walker consent` mit `false`/`false` kommt an (ok, DDEV, Attrappe); ab dem Widerruf keine weiteren Requests an den Collector | ok (Stack lokal, 2026-11-13: nach Widerruf auch nach 15 s kein `POST /collect`) |
 | Dienst `walkeros` abgewählt, nur Analyse | `walker.js` nicht geladen, `walker consent` mit `false`/`false`, auch nach Neuladen (`init`) | ok (DDEV, Consent-Bundle `v2026-11-4`, Attrappe, 2026-11-13) |
 | Admin / Konsole | kein Tagging, keine Attribute | ok (Unit-Tests) |
-| Admin-Tab „WalkerOS“: Adresse von `walker.js` | speichern, neu laden, ungültige Adresse (z. B. `javascript:`) wird abgelehnt, Admin-Wert vor YAML | offen (Admin-Login; Rangfolge per Unit-Test ok) |
+| Admin-Tab „WalkerOS“: Adresse von `walker.js` | speichern, neu laden, ungültige Adresse (z. B. `javascript:`) wird abgelehnt, Admin-Wert vor YAML | ok (DDEV, 2026-11-13: `javascript:` abgelehnt, Admin-Wert vor YAML, nach Neuladen erhalten) |
 | Attributwerte | Anführungszeichen, Semikolon, Umlaute brechen das HTML nicht | ok (Unit-Tests) |
 | Datenschutz | keine Formularinhalte, E-Mail-Adressen, Telefonnummern, Namen in Attributen | ok (Unit-Tests, Code-Review) |
 
@@ -30,7 +30,7 @@ Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzt
 
 | Schalter | Seite | Schritte | Erwartetes Event | Stand |
 |---|---|---|---|---|
-| (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | offen (#23) |
+| (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | `page view` ok (Stack lokal, mit `session start`); `globals` am `<body>` vorhanden, im Log nicht sichtbar (Demo-Logger zeigt nur Name und Titel) |
 | `search` | Suchergebnisseite | `?search=Begriff` laden | `search view` mit `term`, **nicht** bei leerem Feld | offen |
 | `form_submit` | Seite mit Formular | Formular absenden, Bestätigung erscheint | `form submit` ohne Feldinhalte | offen |
 | `newsletter_signup` | Seite mit Projektregel | Anmeldung absenden | `newsletter signup` | offen |
@@ -43,8 +43,8 @@ Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzt
 | `teaser_click` | Seite mit Teaser | Teaser klicken | `teaser click` mit `name` | offen |
 | `teaser_impression` | Seite mit Teaser | Teaser in den Sichtbereich scrollen | `teaser visible`, je Teaser einmal | offen |
 | `video` | Seite mit YouTube, Vimeo, Datei-Video | abspielen, bis 25/50/75 %, Ende | `video start`, `progress` mit `percent`, `complete` | offen |
-| `page_scroll` | lange Seite | bis ans Ende scrollen | `page scroll_25` bis `scroll_100`, je Stufe einmal | offen |
-| `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | offen |
+| `page_scroll` | lange Seite | bis ans Ende scrollen | `page scroll_25` bis `scroll_100`, je Stufe einmal | Fehler #32 (alle Stufen auf einmal) |
+| `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | Fehler #32 (alle drei Stufen bei jedem Timer) |
 | `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | offen |
 | `share_click` | Seite mit Teilen-Buttons | Button klicken | `share click` | offen |
 | `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | offen (#23) |
