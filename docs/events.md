@@ -35,18 +35,74 @@ Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „Walke
 | `share_click` | `share click` | Klick auf Teilen-Button | keine | Regel | ✅ #10 |
 | `user_data` | `user data` | Erfolgsbox nach dem Absenden eines Formulars, nur mit Marketing-Einwilligung (**Opt-in, Standard aus**) | `email`, `phone_number` als SHA-256 | Listener + Skript | ✅ |
 
-## Shop-Events (Sylius-Headless)
+## Shop-Events (Katalog für Sulu-Headless und Sylius-Checkout)
 
-| Schalter | Event | Auslöser | Felder | Status |
-|---|---|---|---|---|
-| `product_view` | `product view` | Produktseite beim Laden | `id`, `name`, `price`, `category` | 🔒 #9 |
-| `list_view` | `list view` | Kategorie-/Listenseite beim Laden | `name` | 🔒 #9 |
-| `product_click` | `product click` | Klick auf Produkt in Liste | wie `product view` | 🔒 #9 |
-| `cart_add` | `product add` | „In den Warenkorb“ | wie `product view`, `quantity` | 🔒 #9 |
-| `cart_remove` | `product remove` | Position entfernt | wie `product view`, `quantity` | 🔒 #9 |
-| `cart_view` | `cart view` | Warenkorbseite | `value`, `currency` | 🔒 #9 |
-| `checkout_begin` | `cart checkout` | „Zur Kasse“ | `value`, `currency` | 🔒 #9 |
-| `order_complete` | `order complete` | Rückkehr-Seite nach dem Checkout, **einmal pro Bestellung** | `id`, `value`, `currency`, je Position `product` | 🔒 #9 |
+**Einzige Quelle für alle Shop-Events.** Der Shop besteht aus zwei Teilen: Die Storefront läuft headless
+in Sulu (Bundle `wsc_sulubundle_syliusheadless`, Events erzeugt **dieses** Bundle, #9), der Checkout
+läuft in Sylius selbst (Bundle `wsc_syliusbundle_walkeros`, Events erzeugt **dieses** Bundle nicht).
+Beide nutzen dieselben Namen und Felder, damit der Stack (`Docker-Stacks/analytics-walkeros`) **ein** Mapping
+je Ziel hat. Das Sylius-Bundle übernimmt diesen Katalog, Abweichungen werden hier entschieden.
+
+Orte: **Sulu** = Seite in der Sulu-Website, **Sylius** = Checkout im Shop, **Server** = Backend des
+Shops an den Collector (nur `order complete`, mit Token, Stack #1).
+
+| Schalter | Event | Ort | Auslöser | Felder | Status |
+|---|---|---|---|---|---|
+| `product_view` | `product view` | Sulu | Produktseite beim Laden | Produkt | 🔒 #9 |
+| `list_view` | `list view` | Sulu | Kategorie-/Listenseite beim Laden | `name` | 🔒 #9 |
+| `product_click` | `product click` | Sulu | Klick auf Produkt in Liste | Produkt, `position` | 🔒 #9 |
+| `cart_add` | `product add` | Sulu | „In den Warenkorb“ | Produkt, `quantity` | 🔒 #9 |
+| `cart_remove` | `product remove` | Sulu | Position entfernt | Produkt, `quantity` | 🔒 #9 |
+| `cart_view` | `cart view` | Sulu | Warenkorbseite beim Laden | `value`, `currency`, Positionen | 🔒 #9 |
+| `checkout_begin` | `cart checkout` | Sulu | Klick „Zur Kasse“ | `value`, `currency` | 🔒 #9 |
+| – | `order start` | Sylius | erster Checkout-Schritt (Adresse) beim Laden | `value`, `currency`, Positionen | Sylius #5 |
+| – | `checkout step` | Sylius | Versand, Zahlung, Bestätigung beim Laden | `step`, bei Versand/Zahlung `method`, `value`, `currency`, Positionen | Sylius #5 |
+| `order_complete` | `order complete` | Sylius, Server | Danke-Seite, **einmal pro Bestellung**; zusätzlich serverseitig bei „bezahlt“ | `id`, `value`, `tax`, `shipping`, `currency`, `coupon`, Positionen | Sylius #5, Stack #1 |
+
+### Felder
+
+Alle Beträge: Zahl mit Punkt in Einheiten (nicht Cent), **brutto**, ohne Tausendertrenner und Währungszeichen.
+Währung als ISO-Code (`EUR`). Keine personenbezogenen Daten in keinem Event (keine E-Mail, Namen, Adressen,
+Kundennummern, Gutschein-Freitext).
+
+| Feld | Typ | Beispiel | Bedeutung |
+|---|---|---|---|
+| Produkt: `id` | Text | `TSHIRT-001` | **Produkt-Code** aus Sylius, derselbe Wert wie `id` im Produkt-Feed für Meta und Pinterest |
+| Produkt: `name` | Text | `T-Shirt` | Anzeigename |
+| Produkt: `price` | Zahl | `19.90` | Einzelpreis, brutto |
+| Produkt: `variant` | Text | `TSHIRT-001-M` | Varianten-Code, nur wenn gewählt |
+| Produkt: `category` | Text | `Shirts` | Hauptkategorie (Taxon-Name) |
+| Produkt: `quantity` | Zahl | `2` | Menge |
+| Produkt: `position` | Zahl | `3` | Platz in der Liste, ab 1 |
+| `step` | Text | `shipping` | `address` ist `order start`; `shipping`, `payment`, `confirm` |
+| `method` | Text | `dhl` | Code der gewählten Versand- oder Zahlungsart, nicht die Bezeichnung |
+| `id` (Bestellung) | Text | `000000123` | Bestellnummer, dieselbe im Browser- und im Server-Event |
+| `value`, `tax`, `shipping` | Zahl | `119.90` | Summe, Steuer, Versand |
+| `coupon` | Text | `SOMMER10` | Gutschein-**Code**, nur wenn gültig |
+| Positionen | Entität `product` | – | je Position ein verschachteltes `product` mit den Feldern oben |
+
+### Zuordnung zu den Zielen (Vorgabe für die Mappings im Stack)
+
+| Event | GA4 / Google Ads | Meta | Pinterest |
+|---|---|---|---|
+| `product view` | `view_item` | `ViewContent` | `page_visit` mit Produkt |
+| `list view` | `view_item_list` | – | `view_category` |
+| `product click` | `select_item` | – | – |
+| `product add` | `add_to_cart` | `AddToCart` | `add_to_cart` |
+| `cart view` | `view_cart` | – | – |
+| `order start` | `begin_checkout` | `InitiateCheckout` | – |
+| `checkout step` `shipping` | `add_shipping_info` | – | – |
+| `checkout step` `payment` | `add_payment_info` | `AddPaymentInfo` | – |
+| `order complete` | `purchase` | `Purchase` (serverseitig, mit `event_id` = Bestellnummer) | `checkout` (so heißt der Kauf bei Pinterest) |
+
+- **`cart checkout`** (Klick in Sulu) wird **nicht** auf `begin_checkout` gemappt: Den Beginn meldet
+  `order start` im Checkout. Sonst würde jede Kasse doppelt gezählt. Matomo darf es als Ereignis führen.
+- **Entdopplung `order complete`:** Browser- und Server-Event tragen dieselbe Bestellnummer, der Stack zählt
+  eine Bestellung je Ziel nur einmal (Stack #1). Browser-Events lassen sich fälschen, für Umsätze gilt
+  das Server-Event.
+- Welche Ziele welche Events bekommen, bleibt Sache des Stacks (Stack #10). Hier steht nur die Zuordnung der Namen. Die Namen der Ziel-Schnittstellen vor dem Bau der Mappings gegen deren aktuelle Doku prüfen.
+- **Offen:** Ob `id` der Produkt-Code oder der Varianten-Code ist, entscheidet der Produkt-Feed für Meta und
+  Pinterest. Vorgabe bis dahin: Produkt-Code in `id`, Varianten-Code in `variant`.
 
 ## Regeln statt Template-Änderungen
 

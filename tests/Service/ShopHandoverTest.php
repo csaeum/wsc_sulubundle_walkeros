@@ -59,7 +59,7 @@ final class ShopHandoverTest extends TestCase
         $token = $this->handover()->token(['cc_cookie' => $this->consentCookie(['necessary', 'analytics']), 'elbDeviceId' => '0r11abcd0r11abcd'], self::NOW);
 
         self::assertSame(
-            ['consent' => ['analytics' => true, 'marketing' => false], 'exp' => self::NOW + 120, 'ids' => ['walkeros' => '0r11abcd0r11abcd']],
+            ['v' => 1, 'consent' => ['analytics' => true, 'marketing' => false], 'exp' => self::NOW + 120, 'ids' => ['walkeros' => '0r11abcd0r11abcd']],
             $this->decode($token),
         );
     }
