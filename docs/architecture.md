@@ -3,14 +3,16 @@
 ```
 Sulu-Templates des Projekts ── Twig-Funktionen dieses Bundles ── data-elb-Attribute
 Response-Listener dieses Bundles ── Downloads und externe Links automatisch auszeichnen
-Consent-Bundle ── walker.js erst nach Einwilligung ── liest die Attribute
+Consent-Bundle ── window.wscConsent ── Glue-Skript dieses Bundles (#23) ── walker.js nach Einwilligung
 walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack ── Matomo, Meta, Pinterest, …
 ```
 
 ## Grundsätze
 
-- **Nur Attribute.** Das Bundle lädt kein Skript und fragt keine Einwilligung ab. Die
-  Abhängigkeit geht nur in eine Richtung: Das Consent-Bundle kennt dieses Bundle nicht.
+- **Keine eigene Einwilligung.** Das Consent-Bundle holt sie ein, dieses Bundle liest sie über
+  `window.wscConsent` und lädt `walker.js` erst danach (#23, geplant). Die Abhängigkeit geht
+  nur in eine Richtung: Das Consent-Bundle kennt dieses Bundle nicht. Bis 2026-11-12 galt
+  „nur Attribute, kein Skript“; Begründung der Änderung in `Projekt.md`.
 - **Twig-Funktionen und Listener statt überschriebener Templates.** Die Templates gehören
   dem Projekt.
 - **Standardmäßig aus.** Ohne ausdrückliche Konfiguration ändert das Bundle das HTML nicht.
@@ -49,7 +51,8 @@ Die Schalter pro Webspace stehen im Sulu-Admin (Tab „WalkerOS"); die YAML-Konf
 liefert die Standardwerte.
 
 - **Warum:** Redakteure können das Tagging pro Webspace schnell aus- und einschalten,
-  ohne Deployment. Das passt zu `wsc_sulubundle_consentanalytics` und dem Consent-Bundle.
+  ohne Deployment. Das passt zum Consent-Bundle, das seine Einstellungen ebenfalls je
+  Webspace im Admin führt.
 - **Warum ein eigenes React-Modul:** Sulus eingebaute Formular-View übergibt bei einem
   Webspace-Tab die Webspace-ID nicht als `id`. Ein Singleton-Formular pro Webspace ließe
   sich damit nur über Umwege bauen. Das Consent-Bundle löst es mit einer eigenen View;
@@ -79,21 +82,22 @@ byte-genau gleich. Die Antwortzeit war auf der Testseite nicht messbar anders (3
 
 Wer von der Website in den Sylius-Shop wechselt, soll in walkerOS derselbe Besucher bleiben.
 Website und Shop liegen teils auf verschiedenen Domains, ein Cookie lässt sich dann nicht
-teilen. **Dieses Bundle setzt dafür nichts um**, es bleibt bei „nur Attribute“:
+teilen.
 
 | Aufgabe | Zuständig |
 |---|---|
-| Ungecachte Route `/shop-uebergang?ziel=…`: Einwilligung prüfen, signierten Token bauen, 302 zum Shop mit `?wsc_t=<token>`, Allowlist der Shop-Hosts | `wsc_sulubundle_consentanalytics` #48 |
+| Ungecachte Route `/shop-uebergang?ziel=…`: Einwilligung prüfen, signierten Token bauen, 302 zum Shop mit `?wsc_t=<token>`, Allowlist der Shop-Hosts | dieses Bundle, #24 (**geplant**) |
 | Geräte-Kennung als Cookie statt in localStorage (`deviceStorage: "cookie"`), damit der Server sie lesen kann; Übernahme im Shop; Löschen bei Widerruf | `Docker-Stacks/analytics-walkeros` #11 |
 | Kennung aus dem Token an `walker.js` im Shop geben | `wsc_syliusbundle_walkeros` #6 |
 
 - **Warum eine Umleitung statt eines Tokens im Link:** Sulu liefert Seiten aus dem
   HTTP-Cache. Ein Token pro Besucher im HTML stünde bei allen Besuchern im selben Link.
-- **Warum nicht in diesem Bundle:** Der Token braucht die Einwilligung und die Kennung aus
-  dem Browser. Beides kennt `consentanalytics`, dieses Bundle nicht.
-- **Ohne Einwilligung** enthält der Token keine walkerOS-Kennung (Prüfung in #48).
+- **Warum in diesem Bundle:** Ursprünglich war `consentanalytics` vorgesehen (dort #48). Das
+  wird archiviert. Die Route liest die Einwilligung serverseitig aus dem Cookie des
+  Consent-Bundles (nur lesen) und die Geräte-Kennung aus dem Cookie von walkerOS.
+- **Ohne Einwilligung** enthält der Token keine walkerOS-Kennung (Prüfung in #24).
 
-Was das für dieses Bundle bedeutet:
+Was schon gilt:
 
 - **Der Listener lässt Links auf `/shop-uebergang` unverändert.** Sie zeigen auf den eigenen
   Host und sind kein Sulu-Medium; die Shop-Adresse im Parameter `ziel` zählt nicht
@@ -108,6 +112,6 @@ Was das für dieses Bundle bedeutet:
   Herausfiltern müssen ihn der Shop bzw. die Zielsysteme, wie bei den Parametern des
   Double-Opt-in.
 
-Abgenommen wird #6 erst zusammen mit #48 und Stack #11: Im Collector-Log tragen der letzte
+Abgenommen wird #6 erst zusammen mit #24 und Stack #11: Im Collector-Log tragen der letzte
 Website-Event und der erste Shop-Event dieselbe Kennung, geprüft im DDEV mit Website und Shop
 auf getrennten Domains.

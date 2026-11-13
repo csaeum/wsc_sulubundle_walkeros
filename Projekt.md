@@ -15,16 +15,18 @@ eigenes JavaScript im Theme**. Die Events gehen an den walkerOS-Stack
 (`Docker-Stacks/analytics-walkeros`) und von dort an GA4, Matomo, Meta, Pinterest usw.
 GA4 und Google Ads bedient walkerOS im Browser über `@walkeros/web-destination-gtag`.
 
-Das Bundle ersetzt langfristig den GTM-`dataLayer` aus `wsc_sulubundle_consentanalytics` #30.
+Das Bundle ersetzt langfristig den GTM-`dataLayer` des alten `wsc_sulubundle_consentanalytics`.
+Das wird nicht weiterentwickelt (Archivierung geplant); für Sulu gibt es nur noch das
+Consent-Bundle und dieses Bundle.
 
-**Das Bundle lädt kein Skript und fragt keine Einwilligung ab.** Das erledigen
-`wsc_sulubundle_consentanalytics` #47 (lädt `walker.js` nach Einwilligung) und das
-Consent-Bundle (siehe unten). Ohne Einwilligung sind die Attribute nur toter HTML-Text.
+**Das Bundle fragt keine Einwilligung ab.** Die holt das Consent-Bundle ein (siehe unten).
+Dieses Bundle liest den Stand über dessen JS-Schnittstelle `window.wscConsent` und lädt
+`walker.js` erst danach (#23). Ohne Einwilligung sind die Attribute nur toter HTML-Text.
 
 ```
 Sulu-Templates des Projekts ── Twig-Funktionen dieses Bundles ── data-elb-Attribute
 Response-Listener dieses Bundles ── Downloads und externe Links automatisch auszeichnen
-Consent-Bundle ── walker.js erst nach Einwilligung ── liest die Attribute
+Consent-Bundle ── window.wscConsent ── Glue-Skript dieses Bundles (#23) ── walker.js nach Einwilligung
 walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack ── Matomo, Meta, Pinterest, …
 ```
 
@@ -93,8 +95,8 @@ Stack werden dort als eigenes Issue erfasst, nicht in diesem Repo gelöst.
 
 ## Event-Katalog (Vorschlag, verbindlich wird `docs/events.md`)
 
-Gleiche Ereignisse wie im `dataLayer` aus `wsc_sulubundle_consentanalytics` #30, damit GTM
-und walkerOS im Parallelbetrieb vergleichbar sind. Schema von walkerOS: **Entität + Aktion**.
+Gleiche Ereignisse wie im alten GTM-`dataLayer`, damit GTM und walkerOS im Parallelbetrieb
+vergleichbar sind. Schema von walkerOS: **Entität + Aktion**.
 
 | Event | Ort | Auslöser | Weg |
 |---|---|---|---|
@@ -123,8 +125,13 @@ Versionsnummern — die Version ergibt sich aus dem Release-Datum (siehe „Vers
 | 5 – Übergang in den Shop | #6 | walkerOS-Besucher-Kennung an Sylius übergeben |
 | 6 – Prüfung und Release | #7 | Testmatrix, Datenschutz-Check, Release-Job, GitHub-Mirror |
 
-Abhängigkeiten außerhalb dieses Repos: `wsc_sulubundle_consentanalytics` #47,
-`wsc_syliusbundle_consentanalytics` #5 und #17.
+Dazu ohne eigene Phase: #23 (`walker.js` nach Einwilligung laden) und #24 (Shop-Übergang
+mit Token, Umsetzung von #6). Beide kamen am 2026-11-12 aus dem archivierten
+`consentanalytics` (#47, #48) hierher.
+
+Abhängigkeiten außerhalb dieses Repos: `wsc_sulubundle_orestbidacookieconsent` #71
+(Dienst `walkeros` im Standard-Datensatz), `Docker-Stacks/analytics-walkeros` #11
+(Geräte-Kennung als Cookie), `wsc_syliusbundle_consentanalytics` #5 und #17.
 
 ---
 
@@ -169,8 +176,9 @@ Hauptentwicklers.
   und Zeitzone fallen unter § 25 TDDDG (keine Rechtsberatung).
 - `event.consent` reist mit jedem Event; der Server prüft pro Event. Die Kategorienamen
   im Flow müssen zu denen des Consent-Bundles passen (`analytics`, `marketing`).
-- Die Anbindung von Orestbida CookieConsent v3 an `elb('walker consent', {...})` gehört
-  **nicht** in dieses Bundle, sondern in das Consent-Bundle bzw. `consentanalytics` #47.
+- Die Anbindung an `elb('walker consent', {...})` liegt in diesem Bundle (#23): Es hängt sich
+  an `window.wscConsent` des Consent-Bundles und prüft den Dienst `walkeros`
+  (`state.services`), nicht nur die Kategorie. Das Consent-Bundle kennt dieses Bundle nicht.
 
 ### Ziele
 
@@ -178,8 +186,9 @@ Hauptentwicklers.
   Server-Destination.
 - **Matomo:** serverseitig über `@walkeros/server-destination-api` (im Stack bestätigt) oder
   im Browser über `@walkeros/web-destination-matomo` (Beta, ohne E-Commerce).
-- **Nie dasselbe Ziel doppelt beliefern:** Schickt walkerOS an eine Matomo-Site, darf der
-  Matomo-Dispatcher aus `consentanalytics` #34 nicht an dieselbe Site senden. Wird in #7 geprüft.
+- **Nie dasselbe Ziel doppelt beliefern:** Schickt walkerOS an eine Matomo-Site oder GA4,
+  darf derselbe Dienst nicht zusätzlich über die Sulu-Analytics-Verwaltung (vom Consent-Bundle
+  consent-gesteuert ausgespielt) oder ein Theme-Skript beliefert werden. Wird in #7 geprüft.
 
 ---
 
@@ -187,8 +196,12 @@ Hauptentwicklers.
 
 - **Twig-Funktionen und Listener statt überschriebener Templates** — die Templates gehören
   dem Projekt, das Bundle darf sie nicht anfassen.
-- **Nur Attribute, kein Skript und keine Einwilligung** — Trennung von Consent-Bundle und
-  Tagging; Abhängigkeit nur in eine Richtung.
+- **Keine eigene Einwilligung, Abhängigkeit nur in eine Richtung** — das Consent-Bundle holt
+  die Einwilligung ein, dieses Bundle liest sie über `window.wscConsent` und lädt `walker.js`
+  erst danach. Eigene Skripte nur als externe Dateien (CSP ohne `unsafe-inline`).
+  *Geändert am 2026-11-12:* Bis dahin galt „nur Attribute, kein Skript“, weil
+  `consentanalytics` `walker.js` laden sollte. Das wird archiviert; das Consent-Bundle lädt
+  per `scriptUrl` nur je Kategorie und gibt keinen Widerruf an walkerOS weiter.
 - **Tagging standardmäßig aus, pro Webspace schaltbar, jedes Event einzeln abschaltbar.**
   Bei „aus" geben Twig-Funktionen und Listener nichts aus, das HTML ist identisch mit dem
   ohne Bundle.
