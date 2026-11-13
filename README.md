@@ -54,13 +54,14 @@ wsc_walkeros_admin_api:
     prefix: /admin/api/wsc
 ```
 
-Die Tabelle für die Admin-Schalter legt die Migration an: `bin/console doctrine:migrations:migrate`.
+Die Tabelle für die Admin-Schalter legen die Migrationen an: `bin/console doctrine:migrations:migrate`
+(auch nach einem Update, z. B. Spalte `walker_url` ab dem Release mit #23).
 Das Admin-JS wird wie bei anderen Sulu-Bundles eingebunden, Schritte in [docs/setup.md](docs/setup.md).
 
 ## Schalter pro Webspace
 
 Im Sulu-Admin unter **Webspace-Einstellungen → WalkerOS** lässt sich das Tagging je Webspace
-ein- und ausschalten, jedes Event einzeln. *Standard* übernimmt den Wert aus der Konfiguration.
+ein- und ausschalten, jedes Event einzeln. Dort steht auch die Adresse von `walker.js`. *Standard* übernimmt den Wert aus der Konfiguration.
 Die Rechte werden pro Webspace vergeben (`wsc.walkeros.webspaces.<key>`).
 
 ## Konfiguration (Standardwerte)
@@ -72,6 +73,7 @@ wsc_sulu_walkeros:
     internal_hosts: [shop.example.com]
     defaults:
         enabled: false          # Standard: aus
+        walker_url: ~           # Adresse von walker.js, z. B. https://collect.example.com/walker.js (leer: nicht laden)
         events:                 # alle Events sind an, sobald das Tagging an ist (außer Opt-in "user_data")
             page_scroll: true
     default_rules: true         # fertige Regeln für das Tailwind-Theme
@@ -88,9 +90,15 @@ wsc_sulu_walkeros:
     webspaces:
         example:                # Webspace-Key
             enabled: true       # nur dieser Webspace wird ausgezeichnet
+            walker_url: https://collect.example.com/walker.js
             events:
                 video: false    # einzelnes Event abschalten
 ```
+
+`walker_url` ist die Adresse von `walker.js` (absolute http(s)-Adresse oder absoluter Pfad, sonst
+bricht der Container-Build ab). Das Bundle lädt sie erst nach Einwilligung, siehe
+[docs/consent.md](docs/consent.md); den Loader bindet das Theme mit `{{ wsc_elb_loader() }}` ein
+([docs/theme.md](docs/theme.md)). Im Admin-Tab lässt sie sich je Webspace überschreiben.
 
 `internal_hosts` (Liste) nennt eigene Hosts neben dem aktuellen, z. B. eine Shop-Domain
 (Platzhalter `shop.example.com`); Links dorthin gelten nicht als externe Links.

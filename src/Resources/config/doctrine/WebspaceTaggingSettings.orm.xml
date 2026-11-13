@@ -17,6 +17,7 @@
         <field name="webspaceKey" column="webspace_key" type="string" length="191"/>
         <field name="enabled" column="enabled" type="boolean" nullable="true"/>
         <field name="events" column="events" type="json"/>
+        <field name="walkerUrl" column="walker_url" type="string" length="2048" nullable="true"/>
 
     </entity>
 

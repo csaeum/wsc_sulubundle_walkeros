@@ -10,7 +10,7 @@
 import React from 'react';
 import {observable, action, computed, toJS} from 'mobx';
 import {observer} from 'mobx-react';
-import {Form as FormComponent, SingleSelect} from 'sulu-admin-bundle/components';
+import {Form as FormComponent, Input, SingleSelect} from 'sulu-admin-bundle/components';
 import Snackbar from 'sulu-admin-bundle/components/Snackbar';
 import {withToolbar} from 'sulu-admin-bundle/containers';
 import {Requester} from 'sulu-admin-bundle/services';
@@ -29,8 +29,8 @@ const STATES = ['inherit', 'on', 'off'];
 @observer
 class WebspaceTaggingForm extends React.Component<*> {
     @observable groups: Object = {};
-    @observable settings: Object = {enabled: 'inherit', events: {}};
-    @observable originalSettings: Object = {enabled: 'inherit', events: {}};
+    @observable settings: Object = {enabled: 'inherit', events: {}, walkerUrl: ''};
+    @observable originalSettings: Object = {enabled: 'inherit', events: {}, walkerUrl: ''};
     @observable loading: boolean = true;
     @observable saving: boolean = false;
     @observable error: ?string = null;
@@ -69,7 +69,11 @@ class WebspaceTaggingForm extends React.Component<*> {
         Requester.get(this.url)
             .then(action((response) => {
                 this.groups = response.groups || {};
-                this.settings = {enabled: response.settings.enabled, events: {...response.settings.events}};
+                this.settings = {
+                    enabled: response.settings.enabled,
+                    events: {...response.settings.events},
+                    walkerUrl: response.settings.walkerUrl || '',
+                };
                 this.originalSettings = JSON.parse(JSON.stringify(toJS(this.settings)));
                 this.loading = false;
             }))
@@ -87,6 +91,10 @@ class WebspaceTaggingForm extends React.Component<*> {
         this.settings.enabled = value;
     };
 
+    @action setWalkerUrl = (value: ?string) => {
+        this.settings.walkerUrl = value || '';
+    };
+
     @action setEvent = (event: string, value: string) => {
         this.settings.events[event] = value;
     };
@@ -97,7 +105,11 @@ class WebspaceTaggingForm extends React.Component<*> {
 
         Requester.put(this.url, toJS(this.settings))
             .then(action((response) => {
-                this.settings = {enabled: response.settings.enabled, events: {...response.settings.events}};
+                this.settings = {
+                    enabled: response.settings.enabled,
+                    events: {...response.settings.events},
+                    walkerUrl: response.settings.walkerUrl || '',
+                };
                 this.originalSettings = JSON.parse(JSON.stringify(toJS(this.settings)));
                 this.saving = false;
             }))
@@ -142,6 +154,13 @@ class WebspaceTaggingForm extends React.Component<*> {
                         label={translate('wsc.walkeros_enabled')}
                     >
                         {this.renderState(this.settings.enabled, this.setEnabled)}
+                    </FormComponent.Field>
+                    <FormComponent.Field
+                        colSpan={12}
+                        description={translate('wsc.walkeros_walker_url_info')}
+                        label={translate('wsc.walkeros_walker_url')}
+                    >
+                        <Input onChange={this.setWalkerUrl} value={this.settings.walkerUrl} />
                     </FormComponent.Field>
                 </FormComponent.Section>
 

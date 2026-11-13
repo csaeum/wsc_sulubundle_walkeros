@@ -26,7 +26,7 @@ final class TaggingSettingsOverrideTest extends TestCase
 {
     /**
      * @param array<string, mixed>     $input
-     * @param array<string, array{enabled: bool|null, events: array<string, bool>}> $overrides
+     * @param array<string, array{enabled: bool|null, events: array<string, bool>, walker_url?: string|null}> $overrides
      */
     private function settings(array $input, array $overrides): TaggingSettings
     {
@@ -35,7 +35,7 @@ final class TaggingSettingsOverrideTest extends TestCase
 
         $provider = new class ($overrides) implements TaggingOverrideProviderInterface {
             /**
-             * @param array<string, array{enabled: bool|null, events: array<string, bool>}> $overrides
+             * @param array<string, array{enabled: bool|null, events: array<string, bool>, walker_url?: string|null}> $overrides
              */
             public function __construct(private readonly array $overrides)
             {
@@ -91,5 +91,19 @@ final class TaggingSettingsOverrideTest extends TestCase
         self::assertTrue($settings->isEventEnabled('example', 'video'));
         self::assertFalse($settings->isEventEnabled('example', 'search'));
         self::assertTrue($settings->isEventEnabled('example', 'page_scroll'));
+    }
+
+    public function testAdminWalkerUrlOverridesConfigurationAndEmptyInherits(): void
+    {
+        $settings = $this->settings(
+            ['defaults' => ['enabled' => true, 'walker_url' => 'https://collect.example.com/walker.js']],
+            [
+                'example' => ['enabled' => null, 'events' => [], 'walker_url' => 'https://collect.example.org/walker.js'],
+                'other' => ['enabled' => null, 'events' => [], 'walker_url' => null],
+            ],
+        );
+
+        self::assertSame('https://collect.example.org/walker.js', $settings->walkerUrl('example'));
+        self::assertSame('https://collect.example.com/walker.js', $settings->walkerUrl('other'));
     }
 }

@@ -33,6 +33,7 @@ class WebspaceTaggingSettings
         private string $webspaceKey,
         private ?bool $enabled = null,
         private array $events = [],
+        private ?string $walkerUrl = null,
     ) {
     }
 
@@ -72,6 +73,21 @@ class WebspaceTaggingSettings
     public function setEvents(array $events): static
     {
         $this->events = $events;
+
+        return $this;
+    }
+
+    /**
+     * Adresse von walker.js, null erbt die Bundle-Konfiguration.
+     */
+    public function getWalkerUrl(): ?string
+    {
+        return $this->walkerUrl;
+    }
+
+    public function setWalkerUrl(?string $walkerUrl): static
+    {
+        $this->walkerUrl = $walkerUrl;
 
         return $this;
     }

@@ -22,8 +22,8 @@ namespace WSC\SuluWalkerOSBundle\Service;
  *
  * @phpstan-type EventMap array<string, bool|null>
  * @phpstan-type Config array{
- *     defaults: array{enabled: bool, events: EventMap},
- *     webspaces: array<string, array{enabled: bool|null, events: EventMap}>
+ *     defaults: array{enabled: bool, events: EventMap, walker_url?: string|null},
+ *     webspaces: array<string, array{enabled: bool|null, events: EventMap, walker_url?: string|null}>
  * }
  */
 final class TaggingSettings
@@ -54,5 +54,21 @@ final class TaggingSettings
             ?? $this->config['webspaces'][$webspaceKey]['events'][$event]
             ?? $this->config['defaults']['events'][$event]
             ?? false;
+    }
+
+    /**
+     * Adresse von walker.js, null wenn das Tagging aus ist oder keine Adresse gepflegt ist.
+     * Ein leerer Admin-Wert erbt wie ein leerer Konfigurationswert.
+     */
+    public function walkerUrl(string $webspaceKey): ?string
+    {
+        if (!$this->isEnabled($webspaceKey)) {
+            return null;
+        }
+
+        return $this->overrides?->find($webspaceKey)['walker_url']
+            ?? $this->config['webspaces'][$webspaceKey]['walker_url']
+            ?? $this->config['defaults']['walker_url']
+            ?? null;
     }
 }

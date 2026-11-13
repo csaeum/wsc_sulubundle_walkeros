@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace WSC\SuluWalkerOSBundle\Tests\Service;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use WSC\SuluWalkerOSBundle\DependencyInjection\Configuration;
 use WSC\SuluWalkerOSBundle\Service\TaggingSettings;
@@ -110,6 +111,35 @@ final class TaggingSettingsTest extends TestCase
         $settings = $this->settings(['defaults' => ['enabled' => true]]);
 
         self::assertFalse($settings->isEventEnabled('example', 'unknown_event'));
+    }
+
+    public function testWalkerUrlInheritsFromDefaultsAndNeedsTagging(): void
+    {
+        $settings = $this->settings([
+            'defaults' => ['enabled' => true, 'walker_url' => ' https://collect.example.com/walker.js '],
+            'webspaces' => [
+                'shop' => ['walker_url' => 'https://collect.example.org/walker.js'],
+                'off' => ['enabled' => false],
+            ],
+        ]);
+
+        self::assertSame('https://collect.example.com/walker.js', $settings->walkerUrl('example'));
+        self::assertSame('https://collect.example.org/walker.js', $settings->walkerUrl('shop'));
+        self::assertNull($settings->walkerUrl('off'));
+    }
+
+    public function testWithoutWalkerUrlNothingIsLoaded(): void
+    {
+        $settings = $this->settings(['defaults' => ['enabled' => true, 'walker_url' => '']]);
+
+        self::assertNull($settings->walkerUrl('example'));
+    }
+
+    public function testUnsafeWalkerUrlIsRejectedInTheConfiguration(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->settings(['webspaces' => ['example' => ['walker_url' => 'javascript:alert(1)']]]);
     }
 
     public function testEventsAreTheUniqueUnionOfAllGroups(): void

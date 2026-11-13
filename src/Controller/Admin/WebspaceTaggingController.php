@@ -27,11 +27,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use WSC\SuluWalkerOSBundle\Admin\WebspaceTaggingAdmin;
 use WSC\SuluWalkerOSBundle\DependencyInjection\Configuration;
 use WSC\SuluWalkerOSBundle\Entity\WebspaceTaggingSettings;
+use WSC\SuluWalkerOSBundle\Service\WalkerUrl;
 
 /**
  * REST-API des Webspace-Tabs „WalkerOS": Schalter eines Webspace laden und speichern.
  *
  * Jeder Schalter hat drei Zustände: "inherit" (Standard aus der Konfiguration), "on", "off".
+ * Die Adresse von walker.js ist ein Text, leer erbt die Konfiguration.
  * Die Rechte werden pro Webspace geprüft (WebspaceTaggingAdmin::getWebspaceSecurityContext),
  * deshalb kein SecuredControllerInterface mit einem festen Kontext.
  */
@@ -65,6 +67,7 @@ final class WebspaceTaggingController extends AbstractRestController
         $payload = $request->getPayload()->all();
 
         $enabled = $this->decodeState($payload['enabled'] ?? self::STATE_INHERIT);
+        $walkerUrl = $this->decodeWalkerUrl($payload['walkerUrl'] ?? null);
         $events = [];
         $submittedEvents = \is_array($payload['events'] ?? null) ? $payload['events'] : [];
         foreach (Configuration::EVENTS as $event) {
@@ -80,7 +83,7 @@ final class WebspaceTaggingController extends AbstractRestController
             $settings = new WebspaceTaggingSettings($webspaceKey);
             $this->entityManager->persist($settings);
         }
-        $settings->setEnabled($enabled)->setEvents($events);
+        $settings->setEnabled($enabled)->setEvents($events)->setWalkerUrl($walkerUrl);
 
         $this->entityManager->flush();
 
@@ -115,6 +118,19 @@ final class WebspaceTaggingController extends AbstractRestController
         };
     }
 
+    private function decodeWalkerUrl(mixed $url): ?string
+    {
+        if (null !== $url && !\is_string($url)) {
+            throw new BadRequestHttpException('Invalid walkerUrl, expected a string.');
+        }
+
+        try {
+            return WalkerUrl::normalize($url);
+        } catch (\InvalidArgumentException $exception) {
+            throw new BadRequestHttpException($exception->getMessage(), $exception);
+        }
+    }
+
     private function encodeState(?bool $value): string
     {
         return match ($value) {
@@ -125,7 +141,7 @@ final class WebspaceTaggingController extends AbstractRestController
     }
 
     /**
-     * @return array{id: string, groups: array<string, list<string>>, settings: array{enabled: string, events: array<string, string>}}
+     * @return array{id: string, groups: array<string, list<string>>, settings: array{enabled: string, events: array<string, string>, walkerUrl: string}}
      */
     private function serialize(string $webspaceKey): array
     {
@@ -143,6 +159,7 @@ final class WebspaceTaggingController extends AbstractRestController
             'settings' => [
                 'enabled' => $this->encodeState($settings?->getEnabled()),
                 'events' => $events,
+                'walkerUrl' => $settings?->getWalkerUrl() ?? '',
             ],
         ];
     }

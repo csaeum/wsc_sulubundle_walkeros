@@ -45,6 +45,16 @@ final class WebspaceTagging
             : $this->settings->isEventEnabled($webspace->getKey(), $event);
     }
 
+    /**
+     * Adresse von walker.js für den aktuellen Webspace, null wenn nichts geladen werden soll.
+     */
+    public function walkerUrl(): ?string
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+
+        return null === $webspace ? null : $this->settings->walkerUrl($webspace->getKey());
+    }
+
     public function currentWebspaceKey(): ?string
     {
         return $this->requestAnalyzer->getWebspace()?->getKey();

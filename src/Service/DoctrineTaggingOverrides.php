@@ -61,6 +61,7 @@ final class DoctrineTaggingOverrides implements TaggingOverrideProviderInterface
             $this->overrides[$row->getWebspaceKey()] = [
                 'enabled' => $row->getEnabled(),
                 'events' => $row->getEvents(),
+                'walker_url' => $row->getWalkerUrl(),
             ];
         }
 
