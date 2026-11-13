@@ -7,7 +7,9 @@ Einwilligungs-Spalte nennt das erwartete Ergebnis für „ohne“ und „nach Wi
 Voraussetzung für die Zeilen mit `walker.js`: `{{ wsc_elb_loader() }}` im Template und eine Adresse
 von `walker.js` (Admin-Tab oder `walker_url`), Ablauf siehe `consent.md`. Die Ladebedingung lässt
 sich mit einer Attrappe von `walker.js` prüfen (protokolliert nur den `elbLayer`); für die Zeilen mit
-Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler #n`).
+Collector-Log braucht es den echten Stack.
+
+Die Events dieser Tabelle laufen im DDEV über eine Testseite mit allen Elementen (`/walkeros-testseite`), Vorlage und Route in `docs/testseite.html.twig.txt` und `docs/testseite-route.yaml.txt` (nur Testprojekt, nicht Teil des Pakets). Ein kleiner Spion in der Seite merkt sich die per `sendBeacon` gesendeten Events in `sessionStorage`, damit man Nutzdaten auch über Seitenwechsel hinweg lesen kann, denn der Demo-Logger des Stacks zeigt nur Name und Titel. Der Stand je Zeile steht in der letzten Spalte (`offen`, `ok`, `Fehler #n`).
 
 ## Gemeinsame Bedingungen (gelten für jede Zeile)
 
@@ -30,25 +32,25 @@ Collector-Log braucht es den echten Stack. Der Stand je Zeile steht in der letzt
 
 | Schalter | Seite | Schritte | Erwartetes Event | Stand |
 |---|---|---|---|---|
-| (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | `page view` ok (Stack lokal, mit `session start`); `globals` am `<body>` vorhanden, im Log nicht sichtbar (Demo-Logger zeigt nur Name und Titel) |
-| `search` | Suchergebnisseite | `?search=Begriff` laden | `search view` mit `term`, **nicht** bei leerem Feld | offen |
-| `form_submit` | Seite mit Formular | Formular absenden, Bestätigung erscheint | `form submit` ohne Feldinhalte | offen |
-| `newsletter_signup` | Seite mit Projektregel | Anmeldung absenden | `newsletter signup` | offen |
-| `file_download` | Seite mit Sulu-Medienlink | Link klicken | `file download` mit `name`, `type`, `id` | offen |
-| `link_outbound` | Seite mit externem Link | Link klicken | `link outbound` mit `host`, ohne Pfad und Query | offen |
-| `link_outbound` | Link auf `internal_hosts` | Link klicken | kein Event | offen |
-| `link_outbound` | Link auf `/shop-uebergang?ziel=…` | HTML ansehen | Link ohne `data-elb*` (#6) | offen |
-| `contact_click` | Seite mit `mailto:` und `tel:` | beide klicken | `contact click` mit `kind`, ohne Adresse und Nummer | offen |
-| `cta_click` | Seite mit Button | Button klicken | `cta click` mit `name` | offen |
-| `teaser_click` | Seite mit Teaser | Teaser klicken | `teaser click` mit `name` | offen |
-| `teaser_impression` | Seite mit Teaser | Teaser in den Sichtbereich scrollen | `teaser visible`, je Teaser einmal | offen |
-| `video` | Seite mit YouTube, Vimeo, Datei-Video | abspielen, bis 25/50/75 %, Ende | `video start`, `progress` mit `percent`, `complete` | offen |
+| (walker.js) | beliebige Seite | Seite laden | `page view` mit `globals` | ok (Testseite, Stack lokal, 2026-11-13: `page view` mit `globals` `webspace` und `language`, dazu `session start`) |
+| `search` | Suchergebnisseite | `?search=Begriff` laden | `search view` mit `term`, **nicht** bei leerem Feld | ok (Testseite, Stack lokal, 2026-11-13: `search view` mit `term` inkl. Sonderzeichen, ohne Suchbegriff kein Event) |
+| `form_submit` | Seite mit Formular | Formular absenden, Bestätigung erscheint | `form submit` ohne Feldinhalte | ok (Testseite, Stack lokal, 2026-11-13: `form submit` mit Erfolgsbox `.iw-form-success`, ohne Feldinhalte; echtes Sulu-FormBundle-Formular steht aus) |
+| `newsletter_signup` | Seite mit Projektregel | Anmeldung absenden | `newsletter signup` | ok (Testseite, Stack lokal, 2026-11-13: `newsletter signup` nach Projektregel) |
+| `file_download` | Seite mit Sulu-Medienlink | Link klicken | `file download` mit `name`, `type`, `id` | ok (Testseite, Stack lokal, 2026-11-13: `file download` mit `name`, `type`, `id`) |
+| `link_outbound` | Seite mit externem Link | Link klicken | `link outbound` mit `host`, ohne Pfad und Query | ok (Testseite, Stack lokal, 2026-11-13: `link outbound` nur `host`, Pfad und Query fehlen) |
+| `link_outbound` | Link auf `internal_hosts` | Link klicken | kein Event | ok (Testseite, Stack lokal, 2026-11-13: kein Event) |
+| `link_outbound` | Link auf `/shop-uebergang?ziel=…` | HTML ansehen | Link ohne `data-elb*` (#6) | ok (Testseite, Stack lokal, 2026-11-13: Link ohne `data-elb*`, Klick ohne Event) |
+| `contact_click` | Seite mit `mailto:` und `tel:` | beide klicken | `contact click` mit `kind`, ohne Adresse und Nummer | ok (Testseite, Stack lokal, 2026-11-13: `kind` mail und tel, ohne Adresse und Nummer) |
+| `cta_click` | Seite mit Button | Button klicken | `cta click` mit `name` | ok (Testseite, Stack lokal, 2026-11-13: `cta click` mit `name`) |
+| `teaser_click` | Seite mit Teaser | Teaser klicken | `teaser click` mit `name` | ok (Testseite, Stack lokal, 2026-11-13: `teaser click` mit `name`) |
+| `teaser_impression` | Seite mit Teaser | Teaser in den Sichtbereich scrollen | `teaser visible`, je Teaser einmal | ok (Testseite, Stack lokal, 2026-11-13: `teaser visible` einmal) |
+| `video` | Seite mit YouTube, Vimeo, Datei-Video | abspielen, bis 25/50/75 %, Ende | `video start`, `progress` mit `percent`, `complete` | `video start` ok (echter YouTube-Player, Testseite, Stack lokal, 2026-11-13); `progress` und `complete` offen: lassen sich nicht automatisiert auslösen, bitte einmal von Hand bis zum Ende abspielen; Vimeo und Datei-Video offen |
 | `page_scroll` | lange Seite | bis ans Ende scrollen | `page scroll_25` bis `scroll_100`, je Stufe einmal | ok (Stack lokal, 2026-11-13, nach #32: je Stufe ein Event beim Erreichen) |
 | `engagement` | beliebige Seite | 60 Sekunden warten | `page engaged_15`, `engaged_30`, `engaged_60` | ok (Stack lokal, 2026-11-13, nach #32: 15,0 s / 30,0 s / 60,4 s, je einmal) |
-| `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | offen |
-| `share_click` | Seite mit Teilen-Buttons | Button klicken | `share click` | offen |
-| `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | offen (#23) |
-| `user_data` | wie oben | ohne Marketing-Einwilligung oder nach Widerruf absenden | kein `user data`, nichts im `sessionStorage` | offen (#23) |
+| `accordion_toggle` | Seite mit `<details>` | `<summary>` klicken | `accordion toggle` mit `name` | ok (Testseite, Stack lokal, 2026-11-13: `accordion toggle` mit `name`) |
+| `share_click` | Seite mit Teilen-Buttons | Button klicken | `share click` | ok (Testseite, Stack lokal, 2026-11-13: `share click`, ohne Felder wie in `events.md`) |
+| `user_data` | Seite mit Formular, E-Mail-Feld, `user_data` an | mit Marketing-Einwilligung absenden, Erfolgsbox | `user data` mit gehashter `email` (SHA-256 der Kleinbuchstaben-Adresse), kein Klartext im Request | ok (Testseite, Stack lokal, 2026-11-13: `user data` mit `email` und `phone_number` als SHA-256 der normalisierten Werte, kein Klartext im Request; Newsletter nur `email`; Hash nach dem Senden aus `sessionStorage` entfernt) |
+| `user_data` | wie oben | ohne Marketing-Einwilligung oder nach Widerruf absenden | kein `user data`, nichts im `sessionStorage` | ok (Testseite, Stack lokal, 2026-11-13: nur Analyse erteilt, kein `user data`, kein Hash im `sessionStorage`) |
 | `user_data` | wie oben, Schalter aus (Standard) | absenden | kein `data-wsc-userdata` am `<body>`, kein Event | ok (DDEV) |
 
 ## Schalter und Webspaces

@@ -1,0 +1,56 @@
+{# Nur DDEV-Testprojekt: alle Elemente der Testmatrix auf einer Seite (Markup wie im Tailwind-Theme) #}
+{% extends 'base.html.twig' %}
+{% block title %}WalkerOS Testseite{% endblock %}
+{% block content %}
+<script>
+// DDEV-Spion: merkt sich alle per sendBeacon gesendeten Events in sessionStorage (überlebt Seitenwechsel)
+(function () {
+    var orig = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = function (url, data) {
+        try { var l = JSON.parse(sessionStorage.getItem("__spy") || "[]"); l.push(typeof data === "string" ? data : "[binary]"); sessionStorage.setItem("__spy", JSON.stringify(l)); } catch (e) {}
+        return orig(url, data);
+    };
+})();
+</script>
+<section class="p-4 space-y-6">
+    <h1>WalkerOS Testseite</h1>
+
+    <p><a id="t-download" href="/media/12/download/Preisliste%202026.pdf?v=1">Preisliste (PDF)</a></p>
+    <p><a id="t-outbound" href="https://www.example.org/pfad/seite?token=geheim">Externer Link</a></p>
+    <p><a id="t-internal" href="https://shop.example.com/produkt/1">Shop (internal_hosts)</a></p>
+    <p><a id="t-transition" href="/shop-uebergang?ziel=https://shop.example.com/warenkorb">Zum Warenkorb (Übergang)</a></p>
+    <p><a id="t-mail" href="mailto:max@domain.xx">E-Mail</a> <a id="t-tel" href="tel:+491234567">Telefon</a></p>
+
+    <details id="t-accordion"><summary>Häufige Frage</summary><p>Antwort</p></details>
+
+    <p><a id="t-cta" class="iw-button iw-button--primary" href="#kontakt">Jetzt anfragen</a></p>
+
+    <div class="iw-share"><a id="t-share" href="#teilen">Teilen</a></div>
+
+    <form id="t-search" action="/walkeros-testseite" method="get">
+        <input type="search" name="search" value="{{ app.request.query.get('search') }}">
+    </form>
+
+    {% if app.request.method == 'POST' and app.request.request.get('art') == 'newsletter' %}
+        <div class="newsletter-success">Danke für die Anmeldung.</div>
+    {% elseif app.request.method == 'POST' %}
+        <div class="iw-form-success">Danke, Ihre Nachricht wurde gesendet.</div>
+    {% endif %}
+    <form id="t-form" action="/walkeros-testseite" method="post">
+        <input type="hidden" name="art" value="kontakt">
+        <input type="email" name="email" value="Max@Domain.xx">
+        <input type="tel" name="phone" value="+49 123 4567">
+        <button type="submit">Senden</button>
+    </form>
+    <form id="t-newsletter" action="/walkeros-testseite" method="post">
+        <input type="hidden" name="art" value="newsletter">
+        <input type="email" name="email" value="news@domain.xx">
+        <button type="submit">Anmelden</button>
+    </form>
+
+    <div style="height:1200px"></div>
+    <a id="t-teaser" class="iw-article-card" href="#artikel"><h3 class="iw-article-card__title">Neuer Artikel</h3></a>
+
+    <iframe id="t-youtube" width="320" height="180" src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" title="YouTube"></iframe>
+</section>
+{% endblock %}
