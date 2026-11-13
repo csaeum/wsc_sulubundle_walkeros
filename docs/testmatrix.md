@@ -121,7 +121,7 @@ Geprüft im DDEV mit dem lokalen Stack, Test-Pixel und Test-Tag, Testseite `/wal
 
 | Fall | Erwartung | Stand |
 |---|---|---|
-| Schalter an, keine ID, Marketing erteilt | `fbq`/`pintrk` laden nicht, `walker.js` sendet an den Collector, Cookies `_fbc`/`_fbp`/`_epik` gesetzt | offen (nach Migration `Version20261113140000`) |
-| Schalter an, ID gesetzt | beide Wege parallel, kein doppeltes Cookie | offen |
-| Marketing widerrufen | kein Event an die Conversions APIs, keine neuen Cookies | offen |
+| Schalter an, keine ID, Marketing erteilt | `fbq`/`pintrk` laden nicht, `walker.js` sendet an den Collector, Cookies `_fbc`/`_fbp`/`_epik` gesetzt | ok (DDEV, Mock-Server, 2026-11-13) |
+| Schalter an, ID gesetzt | beide Wege parallel, kein doppeltes Cookie | ok (DDEV: gleiche Event-ID bei Browser und Server, Mock-Server) |
+| Marketing widerrufen | kein Event an die Conversions APIs, keine neuen Cookies | ok (DDEV: nach Widerruf nichts Neues am Mock-Server) |
 | E-Mail-Hash nach Formular | folgendes Event trägt `em` (Attrappe im Stack) | im Stack lokal ok |
