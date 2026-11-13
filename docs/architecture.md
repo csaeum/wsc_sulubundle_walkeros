@@ -23,7 +23,7 @@ walker.js ── POST https://collect.example.com/collect ── walkerOS-Stack 
 |---|---|
 | `WSCSuluWalkerOSBundle` | Bundle-Klasse |
 | `DependencyInjection\Configuration` | Konfigurationsbaum (`defaults`, `webspaces`, Events in den Gruppen `content` und `shop`) |
-| `DependencyInjection\WSCSuluWalkerOSExtension` | Lädt Konfiguration und Services, meldet die Migrationen an, Alias `wsc_sulu_walkeros` |
+| `DependencyInjection\WSCSuluWalkerOSExtension` | Lädt Konfiguration und Services, meldet die Migrationen an, berechnet je Skript einen Inhalts-Hash für `?v=` (Parameter `wsc_sulu_walkeros.asset_versions`), Alias `wsc_sulu_walkeros` |
 | `Service\TaggingSettings` | Reine Logik: Tagging/Event für einen Webspace-Key an oder aus (Rangfolge siehe unten) |
 | `Service\WebspaceTagging` | Fragt den Webspace der aktuellen Anfrage ab (Sulu-`RequestAnalyzer`). **Einziger Einstiegspunkt** für Twig-Funktionen und Listener |
 | `Service\DoctrineTaggingOverrides` | Liest die Admin-Werte, einmal pro Anfrage. Fehlt die Tabelle, gilt die Konfiguration |

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace WSC\SuluWalkerOSBundle\DependencyInjection;
 
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Config\Resource\DirectoryResource;
+use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
@@ -50,6 +52,7 @@ final class WSCSuluWalkerOSExtension extends Extension implements PrependExtensi
 
         $container->setParameter(self::ALIAS . '.config', $config);
         $container->setParameter(self::ALIAS . '.internal_hosts', $config['internal_hosts']);
+        $container->setParameter(self::ALIAS . '.asset_versions', $this->calculateAssetVersions($container));
 
         $container->setParameter(self::ALIAS . '.rules', [
             ...($config['default_rules'] ? DefaultRules::TAILWIND_THEME : []),
@@ -58,6 +61,38 @@ final class WSCSuluWalkerOSExtension extends Extension implements PrependExtensi
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yaml');
+    }
+
+    /**
+     * Kurzer Inhalts-Hash je Skript des Bundles für das Cache-Busting ('?v=…' an den Adressen
+     * von walkeros-consent.js, walkeros-video.js und walkeros-userdata.js). Wird einmal beim
+     * Container-Build berechnet; die Dateien sind Container-Ressourcen, im Debug-Modus erneuert eine
+     * Änderung den Cache. Ohne Hash (Verzeichnis fehlt) bleibt die Adresse ohne Parameter.
+     *
+     * @return array<string, string> Dateiname => Hash
+     */
+    private function calculateAssetVersions(ContainerBuilder $container): array
+    {
+        $directory = \dirname(__DIR__) . '/Resources/public';
+        if (!\is_dir($directory)) {
+            return [];
+        }
+
+        $container->addResource(new DirectoryResource($directory, '/\.js$/'));
+
+        $versions = [];
+        $files = \glob($directory . '/*.js') ?: [];
+        \sort($files);
+        foreach ($files as $file) {
+            $hash = \hash_file('sha256', $file);
+            if (false === $hash) {
+                continue;
+            }
+            $container->addResource(new FileResource($file));
+            $versions[\basename($file)] = \substr($hash, 0, 10);
+        }
+
+        return $versions;
     }
 
     public function getAlias(): string
