@@ -29,8 +29,8 @@ const STATES = ['inherit', 'on', 'off'];
 @observer
 class WebspaceTaggingForm extends React.Component<*> {
     @observable groups: Object = {};
-    @observable settings: Object = {enabled: 'inherit', events: {}, walkerUrl: '', ga4MeasurementId: '', metaPixelId: '', pinterestTagId: ''};
-    @observable originalSettings: Object = {enabled: 'inherit', events: {}, walkerUrl: '', ga4MeasurementId: '', metaPixelId: '', pinterestTagId: ''};
+    @observable settings: Object = {enabled: 'inherit', events: {}, walkerUrl: '', ga4MeasurementId: '', metaPixelId: '', pinterestTagId: '', metaServer: 'inherit', pinterestServer: 'inherit'};
+    @observable originalSettings: Object = {enabled: 'inherit', events: {}, walkerUrl: '', ga4MeasurementId: '', metaPixelId: '', pinterestTagId: '', metaServer: 'inherit', pinterestServer: 'inherit'};
     @observable loading: boolean = true;
     @observable saving: boolean = false;
     @observable error: ?string = null;
@@ -76,6 +76,8 @@ class WebspaceTaggingForm extends React.Component<*> {
                     ga4MeasurementId: response.settings.ga4MeasurementId || '',
                     metaPixelId: response.settings.metaPixelId || '',
                     pinterestTagId: response.settings.pinterestTagId || '',
+                    metaServer: response.settings.metaServer || 'inherit',
+                    pinterestServer: response.settings.pinterestServer || 'inherit',
                 };
                 this.originalSettings = JSON.parse(JSON.stringify(toJS(this.settings)));
                 this.loading = false;
@@ -110,6 +112,14 @@ class WebspaceTaggingForm extends React.Component<*> {
         this.settings.pinterestTagId = value || '';
     };
 
+    @action setMetaServer = (value: string) => {
+        this.settings.metaServer = value;
+    };
+
+    @action setPinterestServer = (value: string) => {
+        this.settings.pinterestServer = value;
+    };
+
     @action setEvent = (event: string, value: string) => {
         this.settings.events[event] = value;
     };
@@ -127,6 +137,8 @@ class WebspaceTaggingForm extends React.Component<*> {
                     ga4MeasurementId: response.settings.ga4MeasurementId || '',
                     metaPixelId: response.settings.metaPixelId || '',
                     pinterestTagId: response.settings.pinterestTagId || '',
+                    metaServer: response.settings.metaServer || 'inherit',
+                    pinterestServer: response.settings.pinterestServer || 'inherit',
                 };
                 this.originalSettings = JSON.parse(JSON.stringify(toJS(this.settings)));
                 this.saving = false;
@@ -196,10 +208,24 @@ class WebspaceTaggingForm extends React.Component<*> {
                     </FormComponent.Field>
                     <FormComponent.Field
                         colSpan={6}
+                        description={translate('wsc.walkeros_meta_server_info')}
+                        label={translate('wsc.walkeros_meta_server')}
+                    >
+                        {this.renderState(this.settings.metaServer, this.setMetaServer)}
+                    </FormComponent.Field>
+                    <FormComponent.Field
+                        colSpan={6}
                         description={translate('wsc.walkeros_pinterest_info')}
                         label={translate('wsc.walkeros_pinterest')}
                     >
                         <Input onChange={this.setPinterestTagId} value={this.settings.pinterestTagId} />
+                    </FormComponent.Field>
+                    <FormComponent.Field
+                        colSpan={6}
+                        description={translate('wsc.walkeros_pinterest_server_info')}
+                        label={translate('wsc.walkeros_pinterest_server')}
+                    >
+                        {this.renderState(this.settings.pinterestServer, this.setPinterestServer)}
                     </FormComponent.Field>
                 </FormComponent.Section>
 

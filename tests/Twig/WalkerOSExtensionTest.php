@@ -158,6 +158,15 @@ final class WalkerOSExtensionTest extends TestCase
         );
     }
 
+    public function testLoaderCarriesTheServerSwitches(): void
+    {
+        $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'meta_server' => true, 'pinterest_server' => true]])->render('loader');
+
+        self::assertStringContainsString('data-meta-server="1"', $html);
+        self::assertStringContainsString('data-pinterest-server="1"', $html);
+        self::assertStringNotContainsString('-server', $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js']])->render('loader'));
+    }
+
     public function testLoaderCarriesTheMetaAndPinterestIds(): void
     {
         $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'meta_pixel_id' => '1349349437215794', 'pinterest_tag_id' => '2613987920559']])->render('loader');

@@ -37,6 +37,8 @@ class WebspaceTaggingSettings
         private ?string $ga4MeasurementId = null,
         private ?string $metaPixelId = null,
         private ?string $pinterestTagId = null,
+        private ?bool $metaServer = null,
+        private ?bool $pinterestServer = null,
     ) {
     }
 
@@ -136,6 +138,36 @@ class WebspaceTaggingSettings
     public function setPinterestTagId(?string $pinterestTagId): static
     {
         $this->pinterestTagId = $pinterestTagId;
+
+        return $this;
+    }
+
+    /**
+     * Meta serverseitig (Conversions API) senden, null erbt die Bundle-Konfiguration.
+     */
+    public function getMetaServer(): ?bool
+    {
+        return $this->metaServer;
+    }
+
+    public function setMetaServer(?bool $metaServer): static
+    {
+        $this->metaServer = $metaServer;
+
+        return $this;
+    }
+
+    /**
+     * Pinterest serverseitig (Conversions API) senden, null erbt die Bundle-Konfiguration.
+     */
+    public function getPinterestServer(): ?bool
+    {
+        return $this->pinterestServer;
+    }
+
+    public function setPinterestServer(?bool $pinterestServer): static
+    {
+        $this->pinterestServer = $pinterestServer;
 
         return $this;
     }

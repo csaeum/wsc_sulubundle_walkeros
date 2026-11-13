@@ -116,3 +116,12 @@ Geprüft im DDEV mit dem lokalen Stack, Test-Pixel und Test-Tag, Testseite `/wal
 | Widerruf (Marketing aus) | keine weitere Anfrage an Meta oder Pinterest, nach erneuter Zustimmung kommen die zurückgehaltenen Events nach | ok |
 | Tab im Admin (Felder „Meta-Pixel-ID“, „Pinterest-Tag-ID“) | Felder sichtbar, gespeicherte IDs angezeigt | ok |
 | Ankunft in Meta Events Manager und Pinterest Tag Helper | Events sichtbar | offen (Christian) |
+
+### Serverweg ohne Browser-Pixel (Schalter `meta_server`, `pinterest_server`)
+
+| Fall | Erwartung | Stand |
+|---|---|---|
+| Schalter an, keine ID, Marketing erteilt | `fbq`/`pintrk` laden nicht, `walker.js` sendet an den Collector, Cookies `_fbc`/`_fbp`/`_epik` gesetzt | offen (nach Migration `Version20261113140000`) |
+| Schalter an, ID gesetzt | beide Wege parallel, kein doppeltes Cookie | offen |
+| Marketing widerrufen | kein Event an die Conversions APIs, keine neuen Cookies | offen |
+| E-Mail-Hash nach Formular | folgendes Event trägt `em` (Attrappe im Stack) | im Stack lokal ok |
