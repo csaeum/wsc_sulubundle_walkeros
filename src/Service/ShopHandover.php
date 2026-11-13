@@ -28,6 +28,9 @@ final class ShopHandover
     /** Cookie der Session-Quelle von walker.js (Docker-Stacks/analytics-walkeros #11) */
     private const DEVICE_COOKIE = 'elbDeviceId';
 
+    /** Version des Token-Formats, siehe docs/architecture.md (Vertrag Sulu und Shop) */
+    public const VERSION = 1;
+
     /**
      * @param list<string> $hosts Erlaubte Ziel-Hosts, kleingeschrieben
      */
@@ -98,7 +101,7 @@ final class ShopHandover
     public function token(array $cookies, int $now): string
     {
         $consent = $this->consent($cookies[$this->consentCookie] ?? null);
-        $payload = ['consent' => $consent, 'exp' => $now + $this->ttl];
+        $payload = ['v' => self::VERSION, 'consent' => $consent, 'exp' => $now + $this->ttl];
 
         $device = $cookies[self::DEVICE_COOKIE] ?? '';
         if (($consent['analytics'] || $consent['marketing']) && 1 === \preg_match('/^[A-Za-z0-9_-]{8,64}$/', $device)) {

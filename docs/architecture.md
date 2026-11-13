@@ -115,6 +115,44 @@ Was schon gilt:
   Double-Opt-in.
 
 
+
+### Vertrag Sulu und Shop (Version 1)
+
+Das ist die **einzige** Schnittstelle zwischen der Sulu-Website und dem Shop. Solange sie gleich bleibt, lassen sich
+beide Seiten unabhängig entwickeln. Änderungen nur hier festhalten und `v` erhöhen.
+
+**Wer baut was:** Sulu **erzeugt** den Token (dieses Bundle, #24). Der Shop **nimmt ihn an**
+(`wsc_syliusbundle_walkeros`, Variante A: **kein** eigener Banner im Shop). Ein Banner im Shop
+(`wsc_syliusbundle_orestbidacookieconsent`, Variante B) ist nur eine spätere Option und ändert den Vertrag nicht.
+
+1. **Ablauf:** Link im Theme → `GET /shop-uebergang?ziel=<https-Adresse im Shop>` auf der Sulu-Domain → `302` auf
+   `<ziel>?wsc_t=<token>`. Der Token ist 120 s gültig (`ttl`) und gilt für diesen einen Übergang.
+2. **Token:** `<body>.<signatur>`, beide Teile base64url ohne Auffüllzeichen.
+   `body` ist JSON: `{"v":1,"consent":{"analytics":bool,"marketing":bool},"exp":<Unix-Sekunden>,"ids":{"walkeros":"<Kennung>"}}`.
+   `ids` fehlt ohne `analytics` und ohne `marketing`. `signatur` ist HMAC-SHA256 über den **ersten Teil als Text**
+   (nicht über das dekodierte JSON) mit dem gemeinsamen Schlüssel.
+3. **Schlüssel:** Derselbe Wert auf beiden Seiten, in `.env.local` bzw. der Umgebung (Sulu:
+   `WSC_WALKEROS_HANDOVER_SECRET`), nie im Repo. Wechsel nur mit kurzer Überlappung (der Shop prüft gegen
+   alte und neue Fassung), weil Token nur 120 s leben.
+4. **Der Shop prüft in dieser Reihenfolge:** Signatur mit `hash_equals` → `exp` nicht überschritten
+   (Uhrabweichung bis 30 s großzügig) → `v` bekannt (sonst Token ignorieren, **nicht** raten). Unbekannte
+   Felder werden ignoriert. Jeder Fehler heißt: Token verwerfen, normal weiterlaufen, **ohne** Einwilligung.
+5. **Der Shop merkt sich** Einwilligung und Kennung für die Sitzung (Server-Sitzung oder Cookie nur des Shops) und
+   entfernt `wsc_t` sofort aus der Adresse (Umleitung ohne den Parameter), damit Token nicht in `page view`,
+   Verlauf oder Weitergaben landen. Der Token ist kein Dauer-Login: Die Sitzung des Shops trägt die Einwilligung weiter,
+   auch über die Rückkehr vom Zahlungsanbieter.
+6. **`walker.js` im Shop:** nur laden, wenn `analytics` **oder** `marketing` gilt. Die Kennung vor dem ersten Event
+   vorgeben (`elb('walker user', { device: '<Kennung>' })` über den `elbLayer`-Stub, **geprüft ist das noch nicht**,
+   Stack #11), Einwilligung mit `elb('walker consent', { analytics, marketing })` weitergeben. Ohne Token oder ohne
+   Einwilligung kommt **kein** Request an den Collector.
+7. **Widerruf im Shop (Variante A):** Link „Cookie-Einstellungen“ zurück auf die Sulu-Website (Seite mit dem Banner).
+   Sulu liefert den Stand beim nächsten Übergang neu. Bis dahin gilt im Shop die Einwilligung der Sitzung; ein Widerruf auf
+   Sulu beendet das Tracking im Shop erst mit dem nächsten Übergang oder dem Ende der Sitzung. Wenn das nicht reicht,
+   braucht der Shop Variante B.
+8. **Kennung:** Cookie `elbDeviceId` der Sulu-Domain (Stack #11), 8 bis 64 Zeichen `A-Za-z0-9_-`. Der Shop darf sie nur
+   zusammen mit der Einwilligung speichern, auch an der Bestellung für das Server-Event (Stack #1).
+9. **Nicht im Vertrag:** GA4-Client-ID (`ids.ga4`, reserviert, kommt mit der GA4-Entscheidung), Kundendaten jeder Art.
+
 ### Umsetzung der Route (#24)
 
 - **Konfiguration** `wsc_sulu_walkeros.shop_handover`: `enabled` (Standard aus), `path`
@@ -128,8 +166,8 @@ Was schon gilt:
   wird ersetzt), `400` bei fehlendem oder nicht erlaubtem `ziel` (nur `https`, Host exakt in `hosts`,
   keine Zugangsdaten in der Adresse), alle mit `Cache-Control: private, no-store` und
   `Referrer-Policy: no-referrer`.
-- **Token:** `base64url(JSON)` + `.` + `base64url(HMAC-SHA256)`. Inhalt:
-  `{"consent":{"analytics":…,"marketing":…},"exp":<Unix-Zeit>,"ids":{"walkeros":"<Kennung>"}}`.
+- **Token:** `base64url(JSON)` + `.` + `base64url(HMAC-SHA256)` (Vertrag oben). Inhalt:
+  `{"v":1,"consent":{"analytics":…,"marketing":…},"exp":<Unix-Zeit>,"ids":{"walkeros":"<Kennung>"}}`.
   `ids` fehlt ohne `analytics` und ohne `marketing`. Die Kennung kommt aus dem Cookie `elbDeviceId`
   und wird nur übernommen, wenn sie 8 bis 64 Zeichen aus `A-Za-z0-9_-` hat. Der Shop prüft Signatur
   und `exp`, das Format stimmt `wsc_syliusbundle_consentanalytics` #5 ab.
