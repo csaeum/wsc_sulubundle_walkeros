@@ -172,6 +172,33 @@ Mit LAN-Zugriff das Admin-Passwort `admin` ändern.
 4. Im Sulu-Admin den Tab **Webspace-Einstellungen → WalkerOS** öffnen. Fehlt er, den
    Nutzer-Rollen die Berechtigung für den Webspace geben (Sicherheit → Rollen → Webspaces).
 
+## walkerOS-Stack lokal (Echtlauf ohne Traefik)
+
+Für den Echtlauf mit `walker.js` und Collector läuft `Docker-Stacks/analytics-walkeros` lokal
+neben dem DDEV, **ohne Änderung am Stack-Repo**. Drei Dateien außerhalb des Repos (z. B. in
+`~/tmp/walkeros-lokal/`):
+
+- `env.lokal`: `COMPOSE_PROJECT_NAME=walkeros-lokal` und `PROXY_NETWORK=walkeros-lokal`
+  (keine echten Ziel-URLs oder Secrets, `MATOMO_URL` bleibt leer).
+- `nginx.conf`: Kopie von `web/nginx.conf`, in der `sub_filter` die Adresse
+  `http://localhost:18080/collect` einsetzt statt `https://$host/collect`.
+- `override.yml`: Ports `127.0.0.1:18080:8080` (Dienst `walkeros`) und `127.0.0.1:18081:8080`
+  (Dienst `walker`), dazu die `nginx.conf` als Volume nach `/etc/nginx/conf.d/default.conf`.
+
+```bash
+docker network create walkeros-lokal
+cd ~/Entwicklungsumgebung/Forgejo/Docker-Stacks/analytics-walkeros
+docker compose --env-file .env --env-file ~/tmp/walkeros-lokal/env.lokal \
+  -f docker-compose.yml -f ~/tmp/walkeros-lokal/override.yml up -d --build
+docker logs -f walkeros-lokal-walkerOS        # Events des Demo-Loggers
+```
+
+Im Admin-Tab „WalkerOS“ als Adresse `http://localhost:18081/walker.js` eintragen. Chrome lässt
+`http://localhost` auf einer `https`-Seite zu (gilt als sichere Quelle). Ohne Traefik fehlen die
+Origin-Prüfung und das Rate-Limit, das ist nur lokal so. Der Demo-Logger zeigt nur Name, Titel
+und Zeitstempel eines Events, `globals` und `consent` sind im Log nicht zu sehen. Aufräumen:
+`docker compose … down` mit denselben Optionen, danach `docker network rm walkeros-lokal`.
+
 ## Prüfungen wie in der CI
 
 ```bash
