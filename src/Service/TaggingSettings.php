@@ -22,8 +22,8 @@ namespace WSC\SuluWalkerOSBundle\Service;
  *
  * @phpstan-type EventMap array<string, bool|null>
  * @phpstan-type Config array{
- *     defaults: array{enabled: bool, events: EventMap, walker_url?: string|null},
- *     webspaces: array<string, array{enabled: bool|null, events: EventMap, walker_url?: string|null}>
+ *     defaults: array{enabled: bool, events: EventMap, walker_url?: string|null, ga4_measurement_id?: string|null},
+ *     webspaces: array<string, array{enabled: bool|null, events: EventMap, walker_url?: string|null, ga4_measurement_id?: string|null}>
  * }
  */
 final class TaggingSettings
@@ -69,6 +69,21 @@ final class TaggingSettings
         return $this->overrides?->find($webspaceKey)['walker_url']
             ?? $this->config['webspaces'][$webspaceKey]['walker_url']
             ?? $this->config['defaults']['walker_url']
+            ?? null;
+    }
+
+    /**
+     * GA4-Mess-ID, null wenn das Tagging aus ist oder keine ID gepflegt ist. Rangfolge wie bei der Adresse.
+     */
+    public function ga4MeasurementId(string $webspaceKey): ?string
+    {
+        if (!$this->isEnabled($webspaceKey)) {
+            return null;
+        }
+
+        return $this->overrides?->find($webspaceKey)['ga4_measurement_id']
+            ?? $this->config['webspaces'][$webspaceKey]['ga4_measurement_id']
+            ?? $this->config['defaults']['ga4_measurement_id']
             ?? null;
     }
 }

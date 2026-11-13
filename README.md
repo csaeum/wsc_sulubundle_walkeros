@@ -55,7 +55,7 @@ wsc_walkeros_admin_api:
 ```
 
 Die Tabelle für die Admin-Schalter legen die Migrationen an: `bin/console doctrine:migrations:migrate`
-(auch nach einem Update, z. B. Spalte `walker_url` ab dem Release mit #23).
+(auch nach einem Update, z. B. die Spalten `walker_url` und `ga4_measurement_id`).
 Das Admin-JS wird wie bei anderen Sulu-Bundles eingebunden, Schritte in [docs/setup.md](docs/setup.md).
 
 ## Schalter pro Webspace
@@ -74,6 +74,7 @@ wsc_sulu_walkeros:
     defaults:
         enabled: false          # Standard: aus
         walker_url: ~           # Adresse von walker.js, z. B. https://collect.example.com/walker.js (leer: nicht laden)
+        ga4_measurement_id: ~   # GA4-Mess-ID, z. B. G-XXXXXXXXXX (leer: GA4 wird für den Webspace nicht bedient)
         events:                 # alle Events sind an, sobald das Tagging an ist (außer Opt-in "user_data")
             page_scroll: true
     default_rules: true         # fertige Regeln für das Tailwind-Theme
@@ -91,6 +92,7 @@ wsc_sulu_walkeros:
         example:                # Webspace-Key
             enabled: true       # nur dieser Webspace wird ausgezeichnet
             walker_url: https://collect.example.com/walker.js
+            ga4_measurement_id: G-XXXXXXXXXX
             events:
                 video: false    # einzelnes Event abschalten
 ```
@@ -99,6 +101,13 @@ wsc_sulu_walkeros:
 bricht der Container-Build ab). Das Bundle lädt sie erst nach Einwilligung, siehe
 [docs/consent.md](docs/consent.md); den Loader bindet das Theme mit `{{ wsc_elb_loader() }}` ein
 ([docs/theme.md](docs/theme.md)). Im Admin-Tab lässt sie sich je Webspace überschreiben.
+
+`ga4_measurement_id` ist die GA4-Mess-ID des Webspaces (Form `G-` plus 4 bis 20 Großbuchstaben oder
+Ziffern, sonst bricht der Container-Build ab). Der Loader hängt sie als `?ga4=G-…` an die Adresse von
+`walker.js`; der Stack setzt sie dort ein, so bedient ein gemeinsames `walker.js` jede Website mit ihrer
+eigenen Property. GA4 läuft nur mit Einwilligung in Analyse (Schlüssel `ga4`, siehe
+[docs/consent.md](docs/consent.md)). Die ID ist öffentlich; **API-Schlüssel und Tokens gehören nie hierher**,
+sie stehen im Stack (`.env.local`). Im Admin-Tab lässt sich die ID je Webspace überschreiben.
 
 `internal_hosts` (Liste) nennt eigene Hosts neben dem aktuellen, z. B. eine Shop-Domain
 (Platzhalter `shop.example.com`); Links dorthin gelten nicht als externe Links.

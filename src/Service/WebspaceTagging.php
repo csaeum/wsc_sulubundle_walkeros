@@ -55,6 +55,16 @@ final class WebspaceTagging
         return null === $webspace ? null : $this->settings->walkerUrl($webspace->getKey());
     }
 
+    /**
+     * GA4-Mess-ID für den aktuellen Webspace, null wenn keine gepflegt ist.
+     */
+    public function ga4MeasurementId(): ?string
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+
+        return null === $webspace ? null : $this->settings->ga4MeasurementId($webspace->getKey());
+    }
+
     public function currentWebspaceKey(): ?string
     {
         return $this->requestAnalyzer->getWebspace()?->getKey();

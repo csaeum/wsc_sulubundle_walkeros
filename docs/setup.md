@@ -96,6 +96,10 @@ ddev exec php bin/adminconsole assets:install public
 ```
 
 `sulu:build dev` legt das Schema aus den Entities an, also auch die Tabellen der Bundles. Die
+Nach einer Änderung der Skripte des Bundles `assets:install public` erneut ausführen: Das Projekt hält eine
+**Kopie** unter `public/bundles/`, der Hash `?v=` in der Adresse kommt aber aus der Quelle. Im Browser dann
+den Cache der Datei auffrischen (`fetch(url, {cache: 'reload'})`), sonst läuft die alte Fassung weiter.
+
 Tabellen-Migrationen der WSC-Bundles überspringen sich dann per `skipIf`; die Migration mit den
 Consent-Kategorien fügt die fehlenden Daten ein. Prüfen mit `doctrine:schema:validate`.
 

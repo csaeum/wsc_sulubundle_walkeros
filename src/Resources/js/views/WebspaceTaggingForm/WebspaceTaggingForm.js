@@ -29,8 +29,8 @@ const STATES = ['inherit', 'on', 'off'];
 @observer
 class WebspaceTaggingForm extends React.Component<*> {
     @observable groups: Object = {};
-    @observable settings: Object = {enabled: 'inherit', events: {}, walkerUrl: ''};
-    @observable originalSettings: Object = {enabled: 'inherit', events: {}, walkerUrl: ''};
+    @observable settings: Object = {enabled: 'inherit', events: {}, walkerUrl: '', ga4MeasurementId: ''};
+    @observable originalSettings: Object = {enabled: 'inherit', events: {}, walkerUrl: '', ga4MeasurementId: ''};
     @observable loading: boolean = true;
     @observable saving: boolean = false;
     @observable error: ?string = null;
@@ -73,6 +73,7 @@ class WebspaceTaggingForm extends React.Component<*> {
                     enabled: response.settings.enabled,
                     events: {...response.settings.events},
                     walkerUrl: response.settings.walkerUrl || '',
+                    ga4MeasurementId: response.settings.ga4MeasurementId || '',
                 };
                 this.originalSettings = JSON.parse(JSON.stringify(toJS(this.settings)));
                 this.loading = false;
@@ -95,6 +96,10 @@ class WebspaceTaggingForm extends React.Component<*> {
         this.settings.walkerUrl = value || '';
     };
 
+    @action setGa4MeasurementId = (value: ?string) => {
+        this.settings.ga4MeasurementId = value || '';
+    };
+
     @action setEvent = (event: string, value: string) => {
         this.settings.events[event] = value;
     };
@@ -109,6 +114,7 @@ class WebspaceTaggingForm extends React.Component<*> {
                     enabled: response.settings.enabled,
                     events: {...response.settings.events},
                     walkerUrl: response.settings.walkerUrl || '',
+                    ga4MeasurementId: response.settings.ga4MeasurementId || '',
                 };
                 this.originalSettings = JSON.parse(JSON.stringify(toJS(this.settings)));
                 this.saving = false;
@@ -161,6 +167,13 @@ class WebspaceTaggingForm extends React.Component<*> {
                         label={translate('wsc.walkeros_walker_url')}
                     >
                         <Input onChange={this.setWalkerUrl} value={this.settings.walkerUrl} />
+                    </FormComponent.Field>
+                    <FormComponent.Field
+                        colSpan={6}
+                        description={translate('wsc.walkeros_ga4_info')}
+                        label={translate('wsc.walkeros_ga4')}
+                    >
+                        <Input onChange={this.setGa4MeasurementId} value={this.settings.ga4MeasurementId} />
                     </FormComponent.Field>
                 </FormComponent.Section>
 

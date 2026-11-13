@@ -27,7 +27,7 @@ final class DoctrineTaggingOverridesTest extends TestCase
     {
         $repository = $this->createMock(EntityRepository::class);
         $repository->expects(self::once())->method('findAll')->willReturn([
-            new WebspaceTaggingSettings('example', true, ['video' => false], 'https://collect.example.com/walker.js'),
+            new WebspaceTaggingSettings('example', true, ['video' => false], 'https://collect.example.com/walker.js', 'G-ABCD1234'),
         ]);
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')->willReturn($repository);
@@ -35,7 +35,7 @@ final class DoctrineTaggingOverridesTest extends TestCase
         $overrides = new DoctrineTaggingOverrides($entityManager);
 
         self::assertSame(
-            ['enabled' => true, 'events' => ['video' => false], 'walker_url' => 'https://collect.example.com/walker.js'],
+            ['enabled' => true, 'events' => ['video' => false], 'walker_url' => 'https://collect.example.com/walker.js', 'ga4_measurement_id' => 'G-ABCD1234'],
             $overrides->find('example'),
         );
         // The second call and other webspaces do not query again (expects once)

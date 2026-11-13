@@ -27,6 +27,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use WSC\SuluWalkerOSBundle\Admin\WebspaceTaggingAdmin;
 use WSC\SuluWalkerOSBundle\DependencyInjection\Configuration;
 use WSC\SuluWalkerOSBundle\Entity\WebspaceTaggingSettings;
+use WSC\SuluWalkerOSBundle\Service\Ga4MeasurementId;
 use WSC\SuluWalkerOSBundle\Service\WalkerUrl;
 
 /**
@@ -68,6 +69,7 @@ final class WebspaceTaggingController extends AbstractRestController
 
         $enabled = $this->decodeState($payload['enabled'] ?? self::STATE_INHERIT);
         $walkerUrl = $this->decodeWalkerUrl($payload['walkerUrl'] ?? null);
+        $ga4MeasurementId = $this->decodeGa4MeasurementId($payload['ga4MeasurementId'] ?? null);
         $events = [];
         $submittedEvents = \is_array($payload['events'] ?? null) ? $payload['events'] : [];
         foreach (Configuration::EVENTS as $event) {
@@ -83,7 +85,7 @@ final class WebspaceTaggingController extends AbstractRestController
             $settings = new WebspaceTaggingSettings($webspaceKey);
             $this->entityManager->persist($settings);
         }
-        $settings->setEnabled($enabled)->setEvents($events)->setWalkerUrl($walkerUrl);
+        $settings->setEnabled($enabled)->setEvents($events)->setWalkerUrl($walkerUrl)->setGa4MeasurementId($ga4MeasurementId);
 
         $this->entityManager->flush();
 
@@ -131,6 +133,19 @@ final class WebspaceTaggingController extends AbstractRestController
         }
     }
 
+    private function decodeGa4MeasurementId(mixed $id): ?string
+    {
+        if (null !== $id && !\is_string($id)) {
+            throw new BadRequestHttpException('Invalid ga4MeasurementId, expected a string.');
+        }
+
+        try {
+            return Ga4MeasurementId::normalize($id);
+        } catch (\InvalidArgumentException $exception) {
+            throw new BadRequestHttpException($exception->getMessage(), $exception);
+        }
+    }
+
     private function encodeState(?bool $value): string
     {
         return match ($value) {
@@ -141,7 +156,7 @@ final class WebspaceTaggingController extends AbstractRestController
     }
 
     /**
-     * @return array{id: string, groups: array<string, list<string>>, settings: array{enabled: string, events: array<string, string>, walkerUrl: string}}
+     * @return array{id: string, groups: array<string, list<string>>, settings: array{enabled: string, events: array<string, string>, walkerUrl: string, ga4MeasurementId: string}}
      */
     private function serialize(string $webspaceKey): array
     {
@@ -160,6 +175,7 @@ final class WebspaceTaggingController extends AbstractRestController
                 'enabled' => $this->encodeState($settings?->getEnabled()),
                 'events' => $events,
                 'walkerUrl' => $settings?->getWalkerUrl() ?? '',
+                'ga4MeasurementId' => $settings?->getGa4MeasurementId() ?? '',
             ],
         ];
     }

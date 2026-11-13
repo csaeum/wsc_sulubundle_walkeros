@@ -106,6 +106,10 @@ final class WalkerOSExtension extends AbstractExtension
             'src' => $this->assetUrl('walkeros-consent.js'),
             'data-walker' => $walkerUrl,
         ];
+        $ga4 = $this->tagging->ga4MeasurementId();
+        if (null !== $ga4) {
+            $attributes['data-ga4'] = $ga4;
+        }
         if ($this->tagging->isEnabled('video')) {
             $attributes['data-video'] = $this->assetUrl('walkeros-video.js');
         }

@@ -34,6 +34,7 @@ class WebspaceTaggingSettings
         private ?bool $enabled = null,
         private array $events = [],
         private ?string $walkerUrl = null,
+        private ?string $ga4MeasurementId = null,
     ) {
     }
 
@@ -88,6 +89,21 @@ class WebspaceTaggingSettings
     public function setWalkerUrl(?string $walkerUrl): static
     {
         $this->walkerUrl = $walkerUrl;
+
+        return $this;
+    }
+
+    /**
+     * GA4-Mess-ID (G-…), null erbt die Bundle-Konfiguration.
+     */
+    public function getGa4MeasurementId(): ?string
+    {
+        return $this->ga4MeasurementId;
+    }
+
+    public function setGa4MeasurementId(?string $ga4MeasurementId): static
+    {
+        $this->ga4MeasurementId = $ga4MeasurementId;
 
         return $this;
     }

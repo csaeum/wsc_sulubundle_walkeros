@@ -158,6 +158,14 @@ final class WalkerOSExtensionTest extends TestCase
         );
     }
 
+    public function testLoaderCarriesTheGa4MeasurementId(): void
+    {
+        $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'ga4_measurement_id' => 'G-ABCD1234']])->render('loader');
+
+        self::assertStringContainsString('data-ga4="G-ABCD1234"', $html);
+        self::assertStringNotContainsString('data-ga4', $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js']])->render('loader'));
+    }
+
     public function testLoaderPassesTheUserDataScriptOnlyWhenOptedIn(): void
     {
         $html = $this->twig(['defaults' => ['enabled' => true, 'walker_url' => '/walker.js', 'events' => ['video' => false, 'user_data' => true]]])->render('loader');

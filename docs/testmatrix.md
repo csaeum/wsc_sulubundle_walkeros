@@ -89,3 +89,15 @@ Stack und Matomo laufen lokal (`docs/lokal.md` im Stack-Repo). Geprüft am 2026-
 | Personenbezogene Query-Parameter | Matomo speichert sie nicht | ok lokal (Site 12 mit „Ausgeschlossene Abfrageparameter“ `token,email,wsc_t,confirm,hash`: Seitenaufruf mit `?token=…&email=…&wsc_t=…&keep=1` erscheint als `?keep=1`). **Live in Matomo gleich einstellen** (Website verwalten → Ausgeschlossene Abfrageparameter), dazu die Parameter der eigenen Double-Opt-in-Links. Die Attribute der Seiten bleiben, die Entscheidung dazu steht in `Projekt.md` |
 | Formularinhalte, E-Mail-Adressen, Namen | nicht in Attributen oder Events | ok (Events tragen nur Name und Art, geprüft in den Matomo-Echtläufen) |
 | Übergangs-Token (#24) | ohne Einwilligung keine Kennung, nie im Cache | ok (`ShopHandoverTest`, DDEV mit Browser-Consent) |
+
+### GA4-Mess-ID je Webspace (Stack-PR #16)
+
+Geprüft im DDEV mit dem lokalen Stack, GA4-Test-Property und Testseite `/walkeros-shop` (Stand 2026-11-13):
+
+| Fall | Erwartung | Stand |
+|---|---|---|
+| Webspace mit ID, Analyse erteilt | `walker.js?ga4=G-…`, gtag lädt mit dieser ID, Events kommen an | ok |
+| Widerruf (nur notwendige Cookies) | kein weiteres Event an GA4 | ok |
+| Danach nur Analyse erteilt | GA4 läuft wieder | ok |
+| Webspace ohne ID | Adresse ohne Parameter, gtag lädt nicht, kein Event | ok |
+| Tab im Admin (Feld „GA4-Mess-ID“, Speichern, ungültige ID abgelehnt) | Wert gespeichert, Fehlermeldung bei `UA-…` | offen (Login nötig) |

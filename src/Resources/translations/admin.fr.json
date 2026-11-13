@@ -17,6 +17,8 @@
     "wsc.walkeros_save_error": "Les paramètres WalkerOS n’ont pas pu être enregistrés.",
     "wsc.walkeros_walker_url": "Adresse de walker.js",
     "wsc.walkeros_walker_url_info": "p. ex. https://collect.example.com/walker.js. Vide reprend la valeur de la configuration du bundle ; si elle est vide aussi, walker.js n’est pas chargé. Le chargement n’a lieu qu’après consentement à l’analyse ou au marketing. Les adresses invalides sont refusées à l’enregistrement.",
+    "wsc.walkeros_ga4": "ID de mesure GA4",
+    "wsc.walkeros_ga4_info": "p. ex. G-XXXXXXXXXX. Vide reprend la valeur de la configuration du bundle ; si elle est vide aussi, GA4 n’est pas servi pour cet espace web. GA4 ne s’exécute qu’après consentement à l’analyse. Les ID invalides sont refusées à l’enregistrement.",
     "wsc.walkeros_routes_missing": "Les routes d’API admin du bundle WalkerOS ne sont pas importées dans le projet (voir docs/setup.md).",
     "wsc.walkeros_group_content": "Événements de contenu",
     "wsc.walkeros_group_shop": "Événements boutique",
