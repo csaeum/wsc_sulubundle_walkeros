@@ -215,3 +215,19 @@ ddev exec sh -c "cd $BUNDLE && composer audit"
 
 Das `vendor/`-Verzeichnis des Bundles liegt nur im DDEV-Paket und wird beim `rsync` nicht
 überschrieben (`--exclude=vendor`). Stolperfallen: siehe `CICD-Actions.md`.
+
+## Sulu FormBundle im Testprojekt (#5)
+
+Für die Testmatrix-Zeile `form_submit` mit einem echten Formular ist `sulu/form-bundle` im DDEV
+installiert (nur Testprojekt, nicht Abhängigkeit des Bundles):
+
+1. `ddev composer require sulu/form-bundle --no-plugins --no-scripts`
+2. `config/bundles.php`: `Sulu\Bundle\FormBundle\SuluFormBundle::class => ['all' => true]`
+3. `config/routes/sulu_form_admin.yaml` (`@SuluFormBundle/Resources/config/routing_api.yaml`, Präfix `/admin/api`)
+   und `config/packages/sulu_form.yaml` mit `mail.from/to/sender` (Platzhalter-Adresse)
+4. Tabellen `fo_*`: `ddev exec bin/adminconsole doctrine:schema:update --dump-sql` prüfen, dann `--force`
+   (nur neue Tabellen). Die Bundle-Migrationen sind reine Datenmigrationen.
+5. `ddev exec bin/adminconsole sulu:form:generate-form` legt „Test Form“ an (Pflicht: Vorname, Nachname, E-Mail).
+6. Testseite ohne Admin-Anmeldung: Route `/walkeros-formular` mit `templates/walkeros-test/formular.html.twig`,
+   die `@ItechWorldSuluTailwindTheme/forms/_sulu_form.html.twig` mit
+   `sulu_form_get_by_id(1, 'pages', '<uuid einer Seite>')` einbindet. Der Typ heißt `pages` (Plural).
