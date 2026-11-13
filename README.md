@@ -55,7 +55,7 @@ wsc_walkeros_admin_api:
 ```
 
 Die Tabelle für die Admin-Schalter legen die Migrationen an: `bin/console doctrine:migrations:migrate`
-(auch nach einem Update, z. B. die Spalten `walker_url` und `ga4_measurement_id`).
+(auch nach einem Update, z. B. die Spalten `walker_url`, `ga4_measurement_id`, `meta_pixel_id` und `pinterest_tag_id`).
 Das Admin-JS wird wie bei anderen Sulu-Bundles eingebunden, Schritte in [docs/setup.md](docs/setup.md).
 
 ## Schalter pro Webspace
@@ -75,6 +75,8 @@ wsc_sulu_walkeros:
         enabled: false          # Standard: aus
         walker_url: ~           # Adresse von walker.js, z. B. https://collect.example.com/walker.js (leer: nicht laden)
         ga4_measurement_id: ~   # GA4-Mess-ID, z. B. G-XXXXXXXXXX (leer: GA4 wird für den Webspace nicht bedient)
+        meta_pixel_id: ~        # Pixel-ID von Meta, nur Ziffern (leer: Meta wird nicht bedient)
+        pinterest_tag_id: ~     # Tag-ID von Pinterest, nur Ziffern (leer: Pinterest wird nicht bedient)
         events:                 # alle Events sind an, sobald das Tagging an ist (außer Opt-in "user_data")
             page_scroll: true
     default_rules: true         # fertige Regeln für das Tailwind-Theme
@@ -93,6 +95,8 @@ wsc_sulu_walkeros:
             enabled: true       # nur dieser Webspace wird ausgezeichnet
             walker_url: https://collect.example.com/walker.js
             ga4_measurement_id: G-XXXXXXXXXX
+            meta_pixel_id: '1234567890'
+            pinterest_tag_id: '2612345678901'
             events:
                 video: false    # einzelnes Event abschalten
 ```
@@ -108,6 +112,11 @@ Ziffern, sonst bricht der Container-Build ab). Der Loader hängt sie als `?ga4=G
 eigenen Property. GA4 läuft nur mit Einwilligung in Analyse (Schlüssel `ga4`, siehe
 [docs/consent.md](docs/consent.md)). Die ID ist öffentlich; **API-Schlüssel und Tokens gehören nie hierher**,
 sie stehen im Stack (`.env.local`). Im Admin-Tab lässt sich die ID je Webspace überschreiben.
+
+`meta_pixel_id` (Meta) und `pinterest_tag_id` (Pinterest) funktionieren genauso: nur Ziffern (5 bis 20),
+der Loader hängt sie als `?meta=` und `?pinterest=` an die Adresse von `walker.js`. Beide Ziele laufen nur mit
+Einwilligung in Marketing (Schlüssel `meta` und `pinterest`). Auch diese IDs sind öffentlich; Tokens für
+die Conversions API gehören in den Stack.
 
 `internal_hosts` (Liste) nennt eigene Hosts neben dem aktuellen, z. B. eine Shop-Domain
 (Platzhalter `shop.example.com`); Links dorthin gelten nicht als externe Links.

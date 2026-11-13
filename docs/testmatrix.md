@@ -101,3 +101,16 @@ Geprüft im DDEV mit dem lokalen Stack, GA4-Test-Property und Testseite `/walker
 | Danach nur Analyse erteilt | GA4 läuft wieder | ok |
 | Webspace ohne ID | Adresse ohne Parameter, gtag lädt nicht, kein Event | ok |
 | Tab im Admin (Feld „GA4-Mess-ID“, Speichern, ungültige ID abgelehnt) | Wert gespeichert und in Großbuchstaben normalisiert, Fehlermeldung bei `UA-…` | ok |
+
+### Meta Pixel und Pinterest Tag je Webspace (Stack-PR #16)
+
+Geprüft im DDEV mit dem lokalen Stack, Test-Pixel und Test-Tag, Testseite `/walkeros-shop` (Stand 2026-11-13):
+
+| Fall | Erwartung | Stand |
+|---|---|---|
+| Webspace mit IDs, Marketing erteilt | `walker.js?…&meta=…&pinterest=…`, `fbq` und `pintrk` laden mit diesen IDs | ok |
+| Meta-Events | `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout`, `Purchase` mit Wert, Währung, `contents` und Event-ID | ok |
+| Pinterest-Events | `viewcategory`, `pagevisit`, `addtocart`, `checkout` mit `line_items`, Wert, Währung, `order_id` | ok |
+| Widerruf (Marketing aus) | keine weitere Anfrage an Meta oder Pinterest, nach erneuter Zustimmung kommen die zurückgehaltenen Events nach | ok |
+| Tab im Admin (Felder „Meta-Pixel-ID“, „Pinterest-Tag-ID“) | Felder sichtbar, gespeicherte IDs angezeigt | ok |
+| Ankunft in Meta Events Manager und Pinterest Tag Helper | Events sichtbar | offen (Christian) |

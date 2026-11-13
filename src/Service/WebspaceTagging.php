@@ -65,6 +65,26 @@ final class WebspaceTagging
         return null === $webspace ? null : $this->settings->ga4MeasurementId($webspace->getKey());
     }
 
+    /**
+     * Pixel-ID von Meta für den aktuellen Webspace, null wenn keine gepflegt ist.
+     */
+    public function metaPixelId(): ?string
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+
+        return null === $webspace ? null : $this->settings->metaPixelId($webspace->getKey());
+    }
+
+    /**
+     * Tag-ID von Pinterest für den aktuellen Webspace, null wenn keine gepflegt ist.
+     */
+    public function pinterestTagId(): ?string
+    {
+        $webspace = $this->requestAnalyzer->getWebspace();
+
+        return null === $webspace ? null : $this->settings->pinterestTagId($webspace->getKey());
+    }
+
     public function currentWebspaceKey(): ?string
     {
         return $this->requestAnalyzer->getWebspace()?->getKey();

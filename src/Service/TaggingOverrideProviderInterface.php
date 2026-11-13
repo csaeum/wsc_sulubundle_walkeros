@@ -16,7 +16,7 @@ namespace WSC\SuluWalkerOSBundle\Service;
 /**
  * Liefert die im Admin gepflegten Werte eines Webspace.
  *
- * @phpstan-type Override array{enabled: bool|null, events: array<string, bool>, walker_url?: string|null, ga4_measurement_id?: string|null}
+ * @phpstan-type Override array{enabled: bool|null, events: array<string, bool>, walker_url?: string|null, ga4_measurement_id?: string|null, meta_pixel_id?: string|null, pinterest_tag_id?: string|null}
  */
 interface TaggingOverrideProviderInterface
 {

@@ -57,11 +57,25 @@
     }
 
     function withGa4(url, id) {
-        if (!isGa4Id(id)) {
+        return withParam(url, 'ga4', isGa4Id(id) ? id : null);
+    }
+
+    /**
+     * Pixel ID of Meta or tag ID of Pinterest: digits only, like the stack accepts them.
+     *
+     * @param {string|null} id
+     * @returns {boolean}
+     */
+    function isNumericId(id) {
+        return typeof id === 'string' && /^[0-9]{5,20}$/.test(id);
+    }
+
+    function withParam(url, name, value) {
+        if (!value) {
             return url;
         }
 
-        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'ga4=' + encodeURIComponent(id);
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + name + '=' + encodeURIComponent(value);
     }
 
     /**
@@ -142,6 +156,12 @@
         var ga4 = element.getAttribute('data-ga4');
         var hasGa4 = isGa4Id(ga4);
         walkerUrl = withGa4(walkerUrl, ga4);
+        var meta = element.getAttribute('data-meta');
+        var pinterest = element.getAttribute('data-pinterest');
+        var hasMeta = isNumericId(meta);
+        var hasPinterest = isNumericId(pinterest);
+        walkerUrl = withParam(walkerUrl, 'meta', hasMeta ? meta : null);
+        walkerUrl = withParam(walkerUrl, 'pinterest', hasPinterest ? pinterest : null);
 
         // Before walker.js registers the elements, so the markers already have their size
         placeScrollMarkers(root.document);
@@ -170,7 +190,14 @@
             }
 
             // ga4 is the switch of the GA4 target in the stack: analytics consent and a measurement ID for this webspace
-            root.elb('walker consent', { analytics: consent.analytics, marketing: consent.marketing, ga4: consent.analytics && hasGa4 });
+            // meta and pinterest likewise: marketing consent and an ID for this webspace
+            root.elb('walker consent', {
+                analytics: consent.analytics,
+                marketing: consent.marketing,
+                ga4: consent.analytics && hasGa4,
+                meta: consent.marketing && hasMeta,
+                pinterest: consent.marketing && hasPinterest,
+            });
 
             if (loaded || !(consent.analytics || consent.marketing)) {
                 return;
@@ -187,7 +214,7 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { decide: decide, markerTop: markerTop, withGa4: withGa4 };
+        module.exports = { decide: decide, markerTop: markerTop, withGa4: withGa4, withParam: withParam, isNumericId: isNumericId };
     } else if (root.document) {
         init(root.document.currentScript);
     }
