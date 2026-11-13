@@ -5,7 +5,7 @@
 
 ## Aktueller Stand — 2026-11-13
 
-**Aktives Issue:** #23 – `walker.js` nach Einwilligung laden (umgesetzt, Echtlauf mit Collector offen), danach #25 (CI-Übernahmen aus dem Consent-Bundle)
+**Aktives Issue:** #23 – `walker.js` nach Einwilligung laden (umgesetzt, Echtlauf mit Collector offen)
 **Stand der Arbeit:** Das Bundle lädt `walker.js` jetzt selbst: `{{ wsc_elb_loader() }}` direkt nach `{{ wsc_cookie_consent() }}`, Adresse je Webspace im Admin-Tab oder als `walker_url` (Migration `Version20261113070000`). Ladebedingung laut #27: Analyse **oder** Marketing; ein unter „Analyse“ abgewählter Dienst `walkeros` zählt nicht (Tabelle in `docs/consent.md`). Im DDEV mit einer Attrappe von `walker.js` geprüft (Erstbesuch, nur notwendig, nur Analyse, nur Marketing, Widerruf). `consentanalytics` wird archiviert; seine Issues #47/#48 sind hier #23/#24. Für Sulu gibt es nur noch `wsc_sulubundle_orestbidacookieconsent` (ab `v2026-11-4` mit Dienst `walkeros`) und dieses Bundle. `main` ist Standard-Branch und der einzige Weg zu Releases (immer über Branch und PR, nie direkt). Releases: `v2026-11-1` (Grundgerüst, Listener, Regeln, Video, Consent-Doku, CI), `v2026-11-2` (Enhanced Conversions) und `v2026-11-3` (Cache-Tag vor FOSHttpCache, #19; nach dem Update den HTTP-Cache einmal leeren). Der GitHub-Push-Mirror läuft, das Repo ist öffentlich.
 
 **Umzug:** Das DDEV-Projekt `sulu-bundles` ist auf dem neuen PC frisch aufgesetzt (Sulu `~3.0.11`, Theme `feat/3.0.0` Commit `b06d581`, Consent-Bundle `main`), die CI-Prüfungen des Bundles laufen dort grün (cs-check, PHPStan, 79 Tests). Die Schritte stehen in `docs/setup.md` („Testprojekt neu aufsetzen“, „Zugriff von einem anderen Rechner im LAN“). Noch offen: Firewall-Port 80/443 öffnen (Christian, `sudo`), Hosts-Eintrag auf dem Zweitrechner, Admin-Passwort ändern, Cookies im Webspace-Tab „Cookie Consent“ anhaken, `wsc_sulubundle_syliusheadless` einbinden (privates Repo, Klonen geht per SSH).
@@ -18,11 +18,10 @@
 
 **Nächste Schritte (in dieser Reihenfolge):**
 1. **#23 Rest:** Admin-Tab „WalkerOS“ im Browser prüfen (Adresse speichern, ungültige abgelehnt; Admin-Login macht Christian). Im DDEV fehlt der Dienst `walkeros` in der Datenbank (der Standard-Import läuft nur auf leere Tabellen): im Admin anlegen und dem Webspace `website` zuordnen, dann „Dienst abgewählt“ prüfen. Den Echtlauf mit dem Stack statt der Attrappe `public/walkeros-test/walker.js`.
-2. **#25:** CI-Übernahmen aus dem Consent-Bundle (Debian-Spiegel, Werkzeug-Cache im `sicherheit`-Job), Ergebnis je Punkt dort kommentieren.
-3. Danach #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf, Dienst abgewählt), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
-4. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
-5. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
-6. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
+2. Danach #11 abschließen und die Testmatrix (`docs/testmatrix.md`) im DDEV mit Consent-Bundle durchspielen (mit Einwilligung, ohne, nach Widerruf, Dienst abgewählt), dazu der echte Lauf mit `walker.js` und Collector, echter YouTube/Vimeo-Player und der Ablauf von `user_data`. Ohne Einwilligung darf kein Request an die Collector-Domain gehen.
+3. **#24 Shop-Übergang** (Route `/shop-uebergang`, HMAC-Token, Allowlist), sobald Stack `analytics-walkeros` #11 die Geräte-ID als Cookie ablegt. Danach #6 abnehmen (im DDEV mit getrennten Domains, im Collector-Log dieselbe Kennung vor und nach dem Wechsel).
+4. #9 Shop-Events, sobald das Headless-Bundle so weit ist.
+5. Erst danach #7 abschließen (alle Zeilen der Testmatrix bestanden, Mirror aktuell).
 
 **Blocker / Offene Fragen:**
 - `orestbidacookieconsent` #73 (walkerOS auch unter „Marketing“ offenlegen) und #74 (Banner-Eintrag `elbDeviceId` nach Stack #11).
@@ -41,7 +40,7 @@
 - Mit eingeschaltetem Tagging bekommt `<body>` immer Scroll- und Engagement-Aktionen; die Startseite hat nie mehr 0 `data-elb`. Ist das Tagging aus, bleibt von `<body {{ wsc_elb_globals() }}>` ein Leerzeichen im Tag.
 - HTTP-Cache prüfen geht nur ausserhalb von `dev` (`APP_ENV=prod` in `.env.local` des DDEV-Projekts). In `prod` fehlt `X-Symfony-Cache`; ein Treffer zeigt sich an `Age` > 0. Der Speicher liegt unter `var/share/prod/http_cache`, die Tags eines Eintrags stehen dort im Klartext.
 - Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines `eval($_GET[...])` nicht (`system($_GET[...])` schon).
-- Der `sicherheit`-Job braucht auf dem Runner bis zu 10 Minuten (Trivy-Datenbank), `php` rund 2 Minuten.
+- Seit #25 (Debian-Spiegel, Werkzeug-Cache am Runner) dauert ein CI-Lauf rund 1 Minute. PRs erst nach grünem Branch-Lauf mergen, den Branch erst danach löschen (sonst scheitert der Checkout im `sicherheit`-Job).
 - Forgejo-MCP: `merge_pull_request` braucht den Parameter `style`. Den Standard-Branch umstellen darf die KI nicht (Berechtigung), das macht Christian.
 - Tooling im DDEV: `ddev exec` wertet `$`-Variablen in Inline-Code vorzeitig aus (Skriptdatei verwenden); `cs-fix` läuft auf der DDEV-Kopie, danach `src/` und `tests/` per `rsync` zurückspielen; ein Vordergrund-`sleep` ist blockiert (`timeout N tail -f /dev/null` verwenden).
 
