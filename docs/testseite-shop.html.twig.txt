@@ -1,0 +1,45 @@
+{# Nur DDEV-Testprojekt: Shop-Events nach docs/events.md, von Hand ausgezeichnet (so wie später das Headless-Bundle und der Sylius-Checkout es tun). Jede Gruppe löst per Klick aus, damit sich jedes Event einzeln prüfen lässt. #}
+{% extends 'base.html.twig' %}
+{% block title %}WalkerOS Shop-Events{% endblock %}
+{% block content %}
+<section class="p-4 space-y-6">
+    <h1>WalkerOS Shop-Events (Testseite)</h1>
+
+    <div id="s-list" data-elb="list" data-elb-list="name:Shirts">
+        <button type="button" data-elbaction="click:view">list view</button>
+    </div>
+
+    <div id="s-product" data-elb="product" data-elb-product="id:TSHIRT-001;name:T-Shirt \; Bio;price:19.9;variant:TSHIRT-001-M;category:Shirts;position:3">
+        <button type="button" data-elbaction="click:view">product view</button>
+        <button type="button" data-elbaction="click:click">product click</button>
+    </div>
+
+    <div id="s-add" data-elb="product" data-elb-product="id:TSHIRT-001;name:T-Shirt \; Bio;price:19.9;variant:TSHIRT-001-M;category:Shirts;quantity:2">
+        <button type="button" data-elbaction="click:add">product add</button>
+        <button type="button" data-elbaction="click:remove">product remove</button>
+    </div>
+
+    <div id="s-cart" data-elb="cart" data-elb-cart="value:49.8;currency:EUR">
+        <div data-elb="product" data-elb-product="id:TSHIRT-001;name:T-Shirt \; Bio;price:19.9;variant:TSHIRT-001-M;quantity:2"></div>
+        <div data-elb="product" data-elb-product="id:MUG-007;name:Tasse;price:10;quantity:1"></div>
+        <button type="button" data-elbaction="click:view">cart view</button>
+        <button type="button" data-elbaction="click:checkout">cart checkout (Sulu, wird nicht an GA4 gesendet)</button>
+    </div>
+
+    <div id="s-order-start" data-elb="order" data-elb-order="value:49.8;currency:EUR">
+        <div data-elb="product" data-elb-product="id:TSHIRT-001;name:T-Shirt \; Bio;price:19.9;variant:TSHIRT-001-M;quantity:2"></div>
+        <div data-elb="product" data-elb-product="id:MUG-007;name:Tasse;price:10;quantity:1"></div>
+        <button type="button" data-elbaction="click:start">order start</button>
+    </div>
+
+    <div id="s-step" data-elb="checkout" data-elb-checkout="step:shipping;method:dhl;value:49.8;currency:EUR">
+        <button type="button" data-elbaction="click:step">checkout step shipping (GA4: ignoriert)</button>
+    </div>
+
+    <div id="s-order-complete" data-elb="order" data-elb-order="id:SO-000000123;value:59.8;tax:9.55;shipping:5;currency:EUR;coupon:SOMMER10">
+        <div data-elb="product" data-elb-product="id:TSHIRT-001;name:T-Shirt \; Bio;price:19.9;variant:TSHIRT-001-M;quantity:2"></div>
+        <div data-elb="product" data-elb-product="id:MUG-007;name:Tasse;price:10;quantity:1"></div>
+        <button type="button" data-elbaction="click:complete">order complete</button>
+    </div>
+</section>
+{% endblock %}
