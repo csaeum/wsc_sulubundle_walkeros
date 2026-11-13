@@ -14,8 +14,8 @@ Forgejo-Repo-Einstellungen (Einrichtung siehe globale `git.md`). Codeberg wird n
 > nachgespielt, auf dem Forgejo-Runner grün, Gegenprobe auf einem Wegwerf-Branch bestanden
 > (alle sechs Gates rot, `build-release` übersprungen). Release `v2026-11-1` wurde gebaut
 > (Run grün, ZIP als Asset). Stufe 2 liegt als `release.yml` vor, ist aber noch nicht gelaufen
-> (wartet auf GitHub-Mirror). Der `sicherheit`-Job braucht auf dem Runner bis zu 10 Minuten
-> (Download der Trivy-Datenbank).
+> (wartet auf GitHub-Mirror). Seit #25 holt der `sicherheit`-Job Werkzeuge und Trivy-Datenbank
+> aus dem Runner-Cache (vorher bis zu 20 Minuten, im Consent-Bundle mit Cache 1:46 min).
 > Semgrep meldet mit `p/php`, `p/javascript` und `p/security-audit` ein reines
 > `eval($_GET[...])` nicht, `system($_GET[...])` dagegen schon.
 
@@ -44,6 +44,13 @@ gemeinsam nachziehen. Neue Versionen müssen mindestens zwei Wochen alt sein.
 - **Gitleaks und Trivy** als Binärdatei vom Release laden und gegen eine **fest im Workflow
   eingetragene SHA256-Prüfsumme** prüfen (`sha256sum -c`).
 - **Semgrep** per `pip install semgrep==<version>`.
+- **Download-Cache (übernommen aus dem Consent-Bundle #69, hier #25):** Der Runner bindet das Volume
+  `forgejo-tools-cache` als `/root/.cache/werkzeuge` ein (`WERKZEUG_CACHE`). Release-Tarballs
+  liegen dort unter ihrem Originalnamen, dazu `pip/` (pip-Cache für Semgrep) und `trivy/`
+  (Schwachstellen-DB und Prüfregeln, `--cache-dir`). Dasselbe Schema nutzen die anderen Repos auf
+  dem Runner. Eine Datei aus dem Cache wird nur genommen, wenn ihre Prüfsumme stimmt, sonst neu
+  geladen und erneut geprüft. Eine falsche Prüfsumme im Workflow macht den Job rot. Ohne
+  beschreibbares Volume lädt der Job alles in ein temporäres Verzeichnis.
 - **Gitleaks prüft die komplette Historie** (`gitleaks git`) — der Checkout in diesem Job
   läuft deshalb **ohne** `--depth 1`.
 - Jeder Scan-Schritt bekommt `if: ${{ !cancelled() }}`.
@@ -82,6 +89,12 @@ gemeinsam nachziehen. Neue Versionen müssen mindestens zwei Wochen alt sein.
 - **Das Consent-Bundle ist keine CI-Abhängigkeit.** Dieses Bundle kennt es nicht (Abhängigkeit
   nur in eine Richtung), die Prüfung läuft ohne `wsc/sulu-orestbida-cookie-consent-bundle`.
   Das Zusammenspiel wird im DDEV getestet, nicht in der CI.
+- **Debian-Spiegel `ftp.de.debian.org` statt `deb.debian.org` (#25):** Der Standard-Spiegel (CDN
+  Fastly) liefert vom Runner aus kaum Daten, `apt-get` lief in das 300-s-Timeout (Exit 124, danach
+  „composer: command not found“). Die Jobs `php` und `build-release` schreiben deshalb vor
+  `apt-get update` die URIs in `/etc/apt/sources.list.d/debian.sources` um, mit
+  `Acquire::Retries=3`. Zusätzlich leitet der apt-Cache am Runner (`apt-cacher-ng`, Consent-Bundle
+  #67) auf denselben Spiegel um; der Workflow funktioniert damit auch auf einem Runner ohne Cache.
 - **PHP-Erweiterungen:** Nur `zip` wird nachinstalliert; alles andere ist in `php:8.4-cli`
   enthalten. Falls der Listener die Erweiterung `dom` braucht, ist sie dort ebenfalls dabei.
 - **PHPStan Level 8:** zwingt dazu, `null` aus Konfiguration, Seitenobjekten und
