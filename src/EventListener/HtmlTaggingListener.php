@@ -93,7 +93,7 @@ final class HtmlTaggingListener implements EventSubscriberInterface
                 'link_outbound' => $enabled['link_outbound'],
                 'contact_click' => $enabled['contact_click'],
             ]);
-            $elements = $this->elementTagger->apply($document, $enabled, $this->rules);
+            $elements = $this->elementTagger->apply($document, $enabled, $this->rules, 1 === \preg_match('/<body[\s>]/i', $content));
             $tagged = $links || $elements ? $document->saveHtml() : $content;
         } catch (\Throwable $exception) {
             $this->logger->warning('walkerOS tagging skipped: ' . $exception->getMessage());

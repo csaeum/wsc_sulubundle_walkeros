@@ -29,8 +29,8 @@ Die Spalte *Schalter* ist der Key in der Konfiguration und im Admin-Tab „Walke
 | `teaser_click` | `teaser click` | Klick auf Teaser | `name` | Regel | ✅ #10 |
 | `teaser_impression` | `teaser visible` | Teaser im Sichtbereich | `name` | Regel | ✅ #10 |
 | `video` | `video start` / `progress` / `complete` | Abspielen, 25/50/75 %, Ende | `provider` (`youtube`/`vimeo`/`file`), `id`, bei `progress` `percent` | Listener + Skript | ✅ #5 |
-| `page_scroll` | `page scroll_25` / `scroll_50` / `scroll_75` / `scroll_100` | Seite zu 25/50/75/100 % gescrollt (am `<body>`, einmal je Stufe) | Stufe im Aktionsnamen | Listener | ✅ #5 |
-| `engagement` | `page engaged_15` / `engaged_30` / `engaged_60` | 15/30/60 Sekunden nach dem Laden (`wait`) | Stufe im Aktionsnamen | Listener | ✅ #10 |
+| `page_scroll` | `page scroll_25` / `scroll_50` / `scroll_75` / `scroll_100` | Seite zu 25/50/75/100 % gescrollt (Marker je Stufe, einmal je Stufe) | Stufe im Aktionsnamen | Listener | ✅ #5 |
+| `engagement` | `page engaged_15` / `engaged_30` / `engaged_60` | 15/30/60 Sekunden nach dem Laden (`wait`, Marker je Stufe) | Stufe im Aktionsnamen | Listener | ✅ #10 |
 | `accordion_toggle` | `accordion toggle` | Klick auf `<summary>` | `name` | Listener | ✅ #10 |
 | `share_click` | `share click` | Klick auf Teilen-Button | keine | Regel | ✅ #10 |
 | `user_data` | `user data` | Erfolgsbox nach dem Absenden eines Formulars, nur mit Marketing-Einwilligung (**Opt-in, Standard aus**) | `email`, `phone_number` als SHA-256 | Listener + Skript | ✅ |
@@ -66,9 +66,15 @@ wsc_sulu_walkeros:
         - { event: newsletter_signup, selector: '.my-newsletter-success', entity: newsletter, action: 'load:signup' }
 ```
 
-`page_scroll` und `engagement` hängen am `<body>`; ein vorhandenes `data-elbaction` des
-Themes bleibt erhalten, die Aktionen werden angehängt. Ein Trigger kann keine Felder
-mitgeben, deshalb steckt die Stufe im Aktionsnamen. Das Mapping im Stack
+`page_scroll` und `engagement` hängen je Stufe an einem eigenen, versteckten Marker am Ende des
+`<body>` (`data-wsc-elb-marker`), das `<body>` des Themes bleibt unverändert. Mehrere Stufen an
+einem Element gehen nicht: `walker.js` löst bei jedem `scroll`- bzw. `wait`-Zeitpunkt alle
+Aktionen dieses Trigger-Typs am Element aus (#32). Die Scroll-Marker positioniert
+`walkeros-consent.js` bei 25/50/75/100 % der Seitenhöhe (1 px, unsichtbar, per CSSOM), ihr
+Trigger `scroll(100)` feuert, sobald der Marker beim Scrollen im Viewport ankommt. Auf einer Seite,
+die nicht scrollt, entstehen keine Scroll-Events. Marker gibt es nur in vollständigen Dokumenten
+mit `<body>`, nicht in Fragmenten (Debug-Toolbar, ESI). Ein Trigger kann keine Felder mitgeben,
+deshalb steckt die Stufe im Aktionsnamen. Das Mapping im Stack
 (`Docker-Stacks/analytics-walkeros` #10) muss diese Namen kennen.
 
 ## Video-Skript

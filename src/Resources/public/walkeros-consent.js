@@ -19,7 +19,8 @@
  * count for walkerOS. A missing service (banner without the entry) does not block, but warns.
  *
  * elb('walker consent', ...) is called on every state, also with false, so a withdrawal reaches
- * walkerOS. The bundle scripts for videos and enhanced conversions load after walker.js.
+ * walkerOS. The bundle scripts for videos and enhanced conversions load after walker.js. It also
+ * positions the scroll markers of "page_scroll" (#32).
  */
 (function (root) {
     'use strict';
@@ -42,6 +43,66 @@
         };
     }
 
+    /**
+     * Top position (px, document coordinates) of a scroll marker for the given depth in percent.
+     * The 100 % marker sits on the last pixel so it does not make the page taller.
+     *
+     * @param {number} depth 25, 50, 75 or 100
+     * @param {number} height document height in px
+     * @returns {number}
+     */
+    function markerTop(depth, height) {
+        return Math.max(0, Math.min(Math.round(height * depth / 100), height - 1));
+    }
+
+    /*
+     * The listener renders one hidden marker per scroll depth (#32). They become 1x1 px, invisible
+     * and absolutely positioned at their depth of the page; their trigger scroll(100) fires once a
+     * marker has been scrolled into the viewport ("impression" needs visible, uncovered elements).
+     * Styles are set through the CSSOM, which a CSP without 'unsafe-inline' allows. Positions
+     * follow changes of the page height.
+     */
+    function placeScrollMarkers(doc) {
+        var markers = Array.prototype.slice.call(doc.querySelectorAll('[data-wsc-scroll]'));
+        if (!markers.length) {
+            return;
+        }
+
+        markers.forEach(function (marker) {
+            marker.hidden = false;
+            marker.setAttribute('aria-hidden', 'true');
+            var style = marker.style;
+            style.position = 'absolute';
+            style.left = '0';
+            style.width = '1px';
+            style.height = '1px';
+            style.margin = '0';
+            style.padding = '0';
+            style.visibility = 'hidden';
+            style.pointerEvents = 'none';
+        });
+
+        function place() {
+            var height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+            markers.forEach(function (marker) {
+                // Absolute positions relate to the offset parent; a static <body> means the document
+                var parent = marker.offsetParent;
+                var base = !parent || (parent === doc.body && root.getComputedStyle(parent).position === 'static')
+                    ? 0
+                    : parent.getBoundingClientRect().top + root.scrollY;
+                var depth = parseInt(marker.getAttribute('data-wsc-scroll'), 10) || 100;
+                marker.style.top = (markerTop(depth, height) - base) + 'px';
+            });
+        }
+
+        place();
+        root.addEventListener('resize', place);
+        root.addEventListener('load', place);
+        if (typeof root.ResizeObserver === 'function') {
+            new root.ResizeObserver(place).observe(doc.body);
+        }
+    }
+
     function addScript(src, onLoad) {
         var script = root.document.createElement('script');
         script.async = true;
@@ -57,6 +118,9 @@
         if (!walkerUrl) {
             return;
         }
+
+        // Before walker.js registers the elements, so the markers already have their size
+        placeScrollMarkers(root.document);
 
         // Stub: calls before walker.js has loaded are queued and replayed by walker.js
         root.elbLayer = root.elbLayer || [];
@@ -98,7 +162,7 @@
     }
 
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { decide: decide };
+        module.exports = { decide: decide, markerTop: markerTop };
     } else if (root.document) {
         init(root.document.currentScript);
     }

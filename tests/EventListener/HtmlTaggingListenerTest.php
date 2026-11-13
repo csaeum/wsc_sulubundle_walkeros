@@ -150,4 +150,17 @@ final class HtmlTaggingListenerTest extends TestCase
 
         self::assertStringContainsString('data-elb="cta"', (string) $response->getContent());
     }
+
+    public function testPageMarkersOnlyInFullDocuments(): void
+    {
+        $listener = $this->listener(['defaults' => ['enabled' => true]]);
+
+        $page = (string) $this->dispatch($listener, $this->html())->getContent();
+        self::assertSame(1, \substr_count($page, 'data-wsc-elb-marker="engagement_15"'));
+
+        // Fragments without their own <body> (debug toolbar, ESI) would add a second set to the page
+        $fragment = (string) $this->dispatch($listener, $this->html('<div id="toolbar"><a href="https://example.org/">x</a></div>'))->getContent();
+        self::assertStringContainsString('data-elb="link"', $fragment);
+        self::assertStringNotContainsString('data-wsc-elb-marker', $fragment);
+    }
 }

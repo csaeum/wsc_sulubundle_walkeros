@@ -125,11 +125,45 @@ final class ElementTaggerTest extends TestCase
         self::assertSame($events, \array_values(\array_unique($events)));
     }
 
-    public function testBodyGetsScrollAndEngagementActions(): void
+    public function testEachStageGetsItsOwnHiddenMarker(): void
     {
         $html = $this->tagged('<p>x</p>', ['page_scroll' => true, 'engagement' => true]);
 
-        self::assertStringContainsString('<body data-elbaction="scroll(25):scroll_25;scroll(50):scroll_50;scroll(75):scroll_75;scroll(100):scroll_100;wait(15000):engaged_15;wait(30000):engaged_30;wait(60000):engaged_60">', $html);
+        self::assertStringContainsString('<body><p>x</p>', $html);
+        self::assertStringContainsString('<div hidden="" data-wsc-elb-marker="page_scroll_25" data-wsc-scroll="25" data-elbaction="scroll(100):scroll_25"></div>', $html);
+        self::assertStringContainsString('<div hidden="" data-wsc-elb-marker="page_scroll_100" data-wsc-scroll="100" data-elbaction="scroll(100):scroll_100"></div>', $html);
+        self::assertStringContainsString('<div hidden="" data-wsc-elb-marker="engagement_15" data-elbaction="wait(15000):engaged_15"></div>', $html);
+        self::assertStringContainsString('<div hidden="" data-wsc-elb-marker="engagement_60" data-elbaction="wait(60000):engaged_60"></div>', $html);
+    }
+
+    /**
+     * walker.js fires every action of a trigger type on one element at each of its stages (#32).
+     */
+    public function testNoElementCarriesTwoStagesOfTheSameTrigger(): void
+    {
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html><head></head><body><p>x</p></body></html>', \LIBXML_NOERROR);
+        (new ElementTagger(new AttributeBuilder()))->apply($document, ['page_scroll' => true, 'engagement' => true], []);
+
+        foreach ($document->querySelectorAll('[data-elbaction]') as $element) {
+            $types = \array_map(
+                static fn (string $action): string => (string) \strtok($action, '(:'),
+                \explode(';', (string) $element->getAttribute('data-elbaction')),
+            );
+            self::assertSame(\array_values(\array_unique($types)), $types);
+        }
+    }
+
+    public function testSecondRuleWithTheSameStageTriggerIsIgnored(): void
+    {
+        $rules = [
+            ['event' => 'cta_click', 'selector' => '.box', 'entity' => 'box', 'action' => 'wait(5000):seen_5', 'data' => []],
+            ['event' => 'cta_click', 'selector' => '.box', 'entity' => 'box', 'action' => 'wait(9000):seen_9', 'data' => []],
+            ['event' => 'cta_click', 'selector' => '.box', 'entity' => 'box', 'action' => 'click', 'data' => []],
+        ];
+        $html = $this->tagged('<div class="box">x</div>', ['cta_click' => true], $rules);
+
+        self::assertStringContainsString('data-elbaction="wait(5000):seen_5;click"', $html);
+        self::assertStringNotContainsString('seen_9', $html);
     }
 
     public function testUserDataSwitchMarksTheBodyWithoutData(): void
@@ -155,30 +189,32 @@ final class ElementTaggerTest extends TestCase
         self::assertStringContainsString('data-wsc-userdata="own"', $document->saveHtml());
     }
 
-    public function testBodyOnlyGetsTheEnabledGroup(): void
+    public function testOnlyTheEnabledGroupGetsMarkers(): void
     {
         $html = $this->tagged('<p>x</p>', ['engagement' => true]);
 
-        self::assertStringNotContainsString('scroll(', $html);
+        self::assertStringNotContainsString('data-wsc-scroll', $html);
         self::assertStringContainsString('wait(15000):engaged_15', $html);
     }
 
-    public function testExistingBodyActionIsKeptAndNotDuplicated(): void
+    public function testThemeBodyIsUntouchedAndMarkersAreNotDuplicated(): void
     {
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html><head></head><body data-elbaction="load:hello" data-elbglobals="a:b"></body></html>', \LIBXML_NOERROR);
         $tagger = new ElementTagger(new AttributeBuilder());
-        $tagger->apply($document, ['engagement' => true], []);
-        $tagger->apply($document, ['engagement' => true], []);
+        self::assertTrue($tagger->apply($document, ['engagement' => true], []));
+        self::assertFalse($tagger->apply($document, ['engagement' => true], []));
         $html = $document->saveHtml();
 
-        self::assertStringContainsString('data-elbaction="load:hello;wait(15000):engaged_15;', $html);
+        self::assertStringContainsString('<body data-elbaction="load:hello" data-elbglobals="a:b">', $html);
         self::assertSame(1, \substr_count($html, 'engaged_15'));
-        self::assertStringContainsString('data-elbglobals="a:b"', $html);
     }
 
-    public function testBodyUntouchedWhenBothEventsAreOff(): void
+    public function testNoMarkersWhenBothEventsAreOff(): void
     {
-        self::assertStringNotContainsString('data-elbaction', $this->tagged('<p>x</p>', ['page_scroll' => false, 'engagement' => false]));
+        $html = $this->tagged('<p>x</p>', ['page_scroll' => false, 'engagement' => false]);
+
+        self::assertStringNotContainsString('data-elbaction', $html);
+        self::assertStringNotContainsString('data-wsc-elb-marker', $html);
     }
 
     public function testYoutubeEmbedIsTaggedAndGetsJsApi(): void
