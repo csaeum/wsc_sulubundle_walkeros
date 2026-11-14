@@ -56,7 +56,7 @@ Shops an den Collector (nur `order complete`, mit Token, Stack #1).
 | `cart_view` | `cart view` | Sulu | Warenkorbseite beim Laden | `value`, `currency`, Positionen | 🔒 #9 |
 | `checkout_begin` | `cart checkout` | Sulu | Klick „Zur Kasse“ | `value`, `currency` | 🔒 #9 |
 | – | `order start` | Sylius | erster Checkout-Schritt (Adresse) beim Laden | `value`, `currency`, Positionen | Sylius #5 |
-| – | `checkout step` | Sylius | Versand, Zahlung, Bestätigung beim Laden | `step`, bei Versand/Zahlung `method`, `value`, `currency`, Positionen | Sylius #5 |
+| – | `checkout step` | Sylius | Zahlungsseite beim Laden (Versandart gewählt) = `shipping`; Zusammenfassung beim Laden (Zahlart gewählt) = `payment` | `step`, `method`, `value`, `currency`, Positionen | Sylius #5 |
 | `order_complete` | `order complete` | Sylius, Server | Danke-Seite, **einmal pro Bestellung**; zusätzlich serverseitig bei „bezahlt“ | `id`, `value`, `tax`, `shipping`, `currency`, `coupon`, Positionen | Sylius #5, Stack #1 |
 
 ### Felder
@@ -74,7 +74,7 @@ Kundennummern, Gutschein-Freitext).
 | Produkt: `category` | Text | `Shirts` | Hauptkategorie (Taxon-Name) |
 | Produkt: `quantity` | Zahl | `2` | Menge |
 | Produkt: `position` | Zahl | `3` | Platz in der Liste, ab 1 |
-| `step` | Text | `shipping` | `address` ist `order start`; `shipping`, `payment`, `confirm` |
+| `step` | Text | `shipping` | Die Angabe, die **gerade gemacht wurde** (GA4 `add_shipping_info` gehört nach der Wahl, nicht zur Anzeige der Auswahl): `shipping` kommt beim Laden der Zahlungsseite, `payment` beim Laden der Zusammenfassung. `address` ist `order start`. Einen Schritt `confirm` gibt es nicht, die Bestätigung ist `order complete` (Stand Sylius-Bundle 2026-11-14) |
 | `method` | Text | `dhl` | Code der gewählten Versand- oder Zahlungsart, nicht die Bezeichnung |
 | `id` (Bestellung) | Text | `SO-000000123` | Bestellnummer, dieselbe im Browser- und im Server-Event. **Muss ein Nicht-Ziffern-Zeichen enthalten:** `walker.js` wandelt reine Ziffern in eine Zahl um, aus `000000123` wird `123` (im Echtlauf gefunden), und die Nummer passt dann nicht mehr zum Server-Event |
 | `value`, `tax`, `shipping` | Zahl | `119.90` | Summe, Steuer, Versand |
