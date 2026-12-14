@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="WSC\SuluWalkerOSBundle\Entity\WebspaceTaggingSettings"
+            table="wsc_walkeros_webspace_settings">
+
+        <unique-constraints>
+            <unique-constraint name="wsc_walkeros_webspace_settings_unique" columns="webspace_key"/>
+        </unique-constraints>
+
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="webspaceKey" column="webspace_key" type="string" length="191"/>
+        <field name="enabled" column="enabled" type="boolean" nullable="true"/>
+        <field name="events" column="events" type="json"/>
+        <field name="walkerUrl" column="walker_url" type="string" length="2048" nullable="true"/>
+        <field name="ga4MeasurementId" column="ga4_measurement_id" type="string" length="32" nullable="true"/>
+        <field name="metaPixelId" column="meta_pixel_id" type="string" length="32" nullable="true"/>
+        <field name="pinterestTagId" column="pinterest_tag_id" type="string" length="32" nullable="true"/>
+        <field name="metaServer" column="meta_server" type="boolean" nullable="true"/>
+        <field name="pinterestServer" column="pinterest_server" type="boolean" nullable="true"/>
+
+    </entity>
+
+</doctrine-mapping>

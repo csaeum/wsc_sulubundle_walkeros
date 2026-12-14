@@ -1,0 +1,32 @@
+{# Nur DDEV-Testprojekt: Shop-Events nach docs/events.md mit den Twig-Funktionen des Bundles (#9), so wie später das Headless-Bundle sie aufruft. Jede Gruppe löst per Klick aus (außer list view, product view und cart view: die feuern beim Laden), damit sich jedes Event einzeln prüfen lässt. #}
+{% extends 'base.html.twig' %}
+{% block title %}WalkerOS Shop-Events{% endblock %}
+{% block content %}
+{% set product = {id: 'TSHIRT-001', name: 'T-Shirt; Bio', price: 19.90, variant: 'TSHIRT-001-M', category: 'Shirts'} %}
+{% set mug = {id: 'MUG-007', name: 'Tasse', price: 10, quantity: 1} %}
+{% set cart = {value: 49.80, currency: 'EUR'} %}
+<section class="p-4 space-y-6">
+    <h1>WalkerOS Shop-Events (Testseite, Twig-Funktionen)</h1>
+
+    <div id="s-list" {{ wsc_elb_list_view('Shirts') }}>list view (beim Laden)</div>
+
+    <div id="s-product" {{ wsc_elb_product_view(product) }}>
+        product view (beim Laden)
+        <a id="s-click" href="#" {{ wsc_elb_product_click(product, 3) }}>product click (Position 3)</a>
+    </div>
+
+    <div id="s-add">
+        <button type="button" {{ wsc_elb_product_add(product, 2) }}>product add (2 Stück)</button>
+        <button type="button" {{ wsc_elb_product_remove(product, 2) }}>product remove</button>
+    </div>
+
+    <div id="s-cart" {{ wsc_elb_cart_view(cart) }}>
+        <div {{ wsc_elb_cart_item(product|merge({quantity: 2})) }}></div>
+        <div {{ wsc_elb_cart_item(mug) }}></div>
+        cart view (beim Laden)
+        <button type="button" {{ wsc_elb_cart_checkout(cart) }}>cart checkout (Sulu, wird nicht an GA4 gesendet)</button>
+    </div>
+
+    {# Checkout-Events (order start, checkout step, order complete) erzeugt der Sylius-Checkout, nicht dieses Bundle. #}
+</section>
+{% endblock %}

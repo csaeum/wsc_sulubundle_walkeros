@@ -1,0 +1,16 @@
+# Admin API of the WSC Sulu WalkerOS Bundle.
+# Import in the project under the Sulu admin API prefix, see docs/setup.md:
+#   resource: '@WSCSuluWalkerOSBundle/Resources/config/routing_admin_api.yaml'
+#   prefix: /admin/api/wsc
+
+wsc_sulu_walkeros.get_webspace_tagging:
+    path: /webspace-tagging.{_format}
+    controller: WSC\SuluWalkerOSBundle\Controller\Admin\WebspaceTaggingController::getAction
+    methods: GET
+    defaults: { _format: json }
+
+wsc_sulu_walkeros.put_webspace_tagging:
+    path: /webspace-tagging.{_format}
+    controller: WSC\SuluWalkerOSBundle\Controller\Admin\WebspaceTaggingController::putAction
+    methods: PUT
+    defaults: { _format: json }
